@@ -1,5 +1,6 @@
 // Tabrakan 2D terhadap tapak bangunan (koordinat peta, meter).
-const RADIUS = 0.4;
+export const RADIUS = 0.4;
+export const NEAR = 0.18; // sudut bidang dekat kamera harus di dalam RADIUS, kalau tidak tembok terlihat tembus
 const STEP = 0.25; // lebih kecil dari diameter pemain, jadi tembok tipis pun tidak terlompati
 
 export function buildGrid(rings, cell = 20) {
@@ -53,6 +54,12 @@ function clearance(grid, x, y) {
 
 export const blocked = (grid, x, y, r = RADIUS) => clearance(grid, x, y) < r;
 
+// Bila langkah lurus tertahan, arah diputar sedikit demi sedikit dan diperpendek: meluncur di tembok miring.
+const TURNS = [0, 15, -15, 30, -30, 45, -45, 60, -60, 75, -75].map((degrees) => {
+  const a = (degrees * Math.PI) / 180;
+  return [Math.cos(a) * Math.cos(a), Math.cos(a) * Math.sin(a)];
+});
+
 export function move(grid, from, delta) {
   const steps = Math.ceil(Math.hypot(...delta) / STEP);
   let [x, y] = from;
@@ -61,11 +68,24 @@ export function move(grid, from, delta) {
     const dy = delta[1] / steps;
     const now = clearance(grid, x, y);
     // Di dalam bangunan: bebas keluar. Menempel tembok: hanya boleh tidak makin dekat.
-    const free = (nx, ny) => now < 0 || clearance(grid, nx, ny) >= Math.min(RADIUS, now);
-    if (free(x + dx, y + dy)) { x += dx; y += dy; }
-    else if (dx && free(x + dx, y)) x += dx;
-    else if (dy && free(x, y + dy)) y += dy;
-    else break;
+    const limit = Math.min(RADIUS, now) - 1e-9;
+    const turn = TURNS.find(([c, s]) => now < 0 || clearance(grid, x + dx * c - dy * s, y + dx * s + dy * c) >= limit);
+    if (!turn) break;
+    x += dx * turn[0] - dy * turn[1];
+    y += dx * turn[1] + dy * turn[0];
+  }
+  return [x, y];
+}
+
+// Titik bebas terdekat; dipakai saat mendarat supaya pemain tidak terjepit di antara bangunan.
+export function nearestFree(grid, [x, y]) {
+  if (!blocked(grid, x, y)) return [x, y];
+  for (let r = 0.5; r <= 100; r += 0.5) {
+    for (let k = 0; k < 16; k += 1) {
+      const a = (k * Math.PI) / 8;
+      const point = [x + r * Math.cos(a), y + r * Math.sin(a)];
+      if (!blocked(grid, ...point)) return point;
+    }
   }
   return [x, y];
 }

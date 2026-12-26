@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { project } from '../tools/geo.mjs';
-import { buildGrid } from './collision.js';
+import { NEAR, buildGrid } from './collision.js';
 import { label, nearest } from './info.js';
 import { createPlayer } from './player.js';
 import { sunFor } from './sky.js';
@@ -16,7 +16,7 @@ document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xaecbe8);
 scene.fog = new THREE.Fog(0xaecbe8, 300, 3500);
-const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.3, 6000);
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, NEAR, 6000);
 const hemisphere = new THREE.HemisphereLight(0xdfeaff, 0x6b5a45, 1.4);
 const sun = new THREE.DirectionalLight(0xfff1d8, 2);
 sun.position.set(300, 800, 200);
@@ -121,6 +121,11 @@ async function start() {
       story = near;
       $('story-title').textContent = near?.name ?? '';
       $('story-text').textContent = near?.story ?? '';
+    }
+    const clip = player.position.y > 60 ? 2 : NEAR; // dari udara, near lebih jauh mencegah jalan berkedip
+    if (camera.near !== clip) {
+      camera.near = clip;
+      camera.updateProjectionMatrix();
     }
     renderer.render(scene, camera);
   });

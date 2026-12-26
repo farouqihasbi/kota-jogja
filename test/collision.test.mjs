@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { blocked, buildGrid, move } from '../src/collision.js';
+import { NEAR, RADIUS, blocked, buildGrid, move, nearestFree } from '../src/collision.js';
 
 const g = buildGrid([[[0, 0], [10, 0], [10, 10], [0, 10]]]);
 
@@ -31,4 +31,36 @@ test('tembok tipis tetap menahan', () => {
   const thin = buildGrid([[[0, -10], [0.05, -10], [0.05, 10], [0, 10]]]);
   assert.ok(move(thin, [-2, 0], [6, 0])[0] < 0);
   assert.equal(blocked(thin, 5, 0), false);
+});
+
+// Tembok baratnya miring 7 derajat (arah 7° ke timur dari utara), seperti Sumbu Filosofi.
+const turn = (-7 * Math.PI) / 180;
+const tilted = buildGrid([[[0, -20], [10, -20], [10, 20], [0, 20]].map(([x, y]) => (
+  [x * Math.cos(turn) - y * Math.sin(turn), x * Math.sin(turn) + y * Math.cos(turn)]))]);
+
+test('meluncur di tembok miring, ke arah mana pun menyerempetnya', () => {
+  for (const bearing of [20, 45, 160]) {
+    const a = (bearing * Math.PI) / 180;
+    const [x, y] = move(tilted, [-0.5, 0], [8 * Math.sin(a), 8 * Math.cos(a)]);
+    assert.ok(Math.hypot(x + 0.5, y) > 4.5, `arah ${bearing}: hanya ${Math.hypot(x + 0.5, y).toFixed(1)} m`);
+    assert.equal(blocked(tilted, x, y, 0.39), false, `arah ${bearing}: menembus`);
+  }
+});
+
+test('mendarat di bangunan yang berdempetan: dipindah ke tempat terbuka', () => {
+  const pair = buildGrid([
+    [[0, 0], [10, 0], [10, 10], [0, 10]],
+    [[10.5, 0], [20.5, 0], [20.5, 10], [10.5, 10]],
+  ]);
+  const [x, y] = nearestFree(pair, [9.8, 5]);
+  assert.equal(blocked(pair, x, y), false);
+  const away = y > 5 ? 2 : -2;
+  assert.ok(Math.abs(move(pair, [x, y], [0, away])[1] - y - away) < 1e-6);
+  assert.deepEqual(nearestFree(pair, [-5, 5]), [-5, 5]);
+});
+
+test('bidang dekat kamera tidak menjangkau lewat tembok', () => {
+  const halfHeight = NEAR * Math.tan((70 / 2) * (Math.PI / 180));
+  const corner = Math.hypot(NEAR, halfHeight, halfHeight * (21 / 9)); // sampai layar ultrawide
+  assert.ok(corner < RADIUS, `${corner.toFixed(2)} m`);
 });

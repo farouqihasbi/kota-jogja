@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
-import { move } from './collision.js';
+import { move, nearestFree } from './collision.js';
 
 const EYE = 1.7;
 const WALK = 4;
@@ -31,7 +31,13 @@ export function createPlayer(camera, domElement, grid, onPlaying) {
   addEventListener('keydown', (event) => {
     if (!playing || !KEYS.includes(event.code)) return;
     event.preventDefault();
-    if (event.code === 'KeyF' && !event.repeat) flying = !flying;
+    if (event.code === 'KeyF' && !event.repeat) {
+      flying = !flying;
+      if (!flying) { // mendarat di dalam atau mepet bangunan: geser ke tempat terbuka terdekat
+        const [x, y] = nearestFree(grid, [camera.position.x, -camera.position.z]);
+        camera.position.set(x, EYE, -y);
+      }
+    }
     down.add(event.code);
   });
   addEventListener('keyup', (event) => down.delete(event.code));
