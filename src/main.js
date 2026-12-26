@@ -3,9 +3,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { project } from '../tools/geo.mjs';
 import { NEAR, buildGrid } from './collision.js';
 import { label, nearest } from './info.js';
+import { arrived, arrowAngle, distance, fare, nextDestination } from './orders.js';
 import { createPlayer } from './player.js';
 import { sunFor } from './sky.js';
-import { cityRings } from './world.js';
+import { cityRings, dropPoint } from './world.js';
 import landmarkData from './landmarks.json';
 
 const $ = (id) => document.getElementById(id);
@@ -52,6 +53,12 @@ const landmarks = landmarkData.map((landmark) => {
   const [x, y] = project(landmark.lat, landmark.lon);
   return { ...landmark, x, y };
 });
+// Dari becak, cerita muncul di titik turun, bukan di tengah bangunan.
+const stops = landmarks.map((landmark) => {
+  const [x, y] = dropPoint(landmark);
+  return { ...landmark, x, y };
+});
+const rupiah = (amount) => `Rp${amount.toLocaleString('id-ID')}`;
 
 async function fetchJson(url) {
   const response = await fetch(url);
@@ -61,25 +68,56 @@ async function fetchJson(url) {
 
 async function start() {
   const loader = new GLTFLoader();
-  const [gltf, monuments, massing] = await Promise.all([
+  const [gltf, monuments, becakModel, massing] = await Promise.all([
     loader.loadAsync('models/city.glb'),
     loader.loadAsync('models/landmarks.glb'),
+    loader.loadAsync('models/becak.glb'),
     fetchJson('data/massing.json'),
   ]);
-  scene.add(gltf.scene, monuments.scene);
+  scene.add(gltf.scene, monuments.scene, becakModel.scene);
+  const wheels = ['roda-kiri', 'roda-kanan', 'roda-belakang'].map((name) => becakModel.scene.getObjectByName(name));
   const grid = buildGrid(cityRings(massing, landmarks));
-  const button = $('play');
+  const buttons = { becak: $('ride'), jalan: $('walk') };
   let story = null;
+  let order = null; // { to, from: [x, y] }
+  let earned = 0;
+  let paid = false; // kabar "Sampai" masih tampil
   const player = createPlayer(camera, renderer.domElement, grid, (playing) => {
     $('menu').hidden = playing;
     $('aim').hidden = !playing || player.dragMode;
+    $('order').hidden = !playing || player.mode !== 'becak';
     if (playing) {
-      button.blur();
+      document.activeElement.blur();
+      if (player.mode === 'becak' && !order) takeOrder('tugu'); // mulai di Tugu
     } else {
-      button.textContent = 'Lanjut';
-      button.focus();
+      buttons.becak.textContent = player.mode === 'becak' ? 'Lanjut narik becak' : 'Narik becak';
+      buttons.jalan.textContent = player.mode === 'jalan' ? 'Lanjut jalan kaki' : 'Jalan kaki';
+      buttons[player.mode].focus();
     }
   });
+
+  function takeOrder(here) {
+    order = { to: nextDestination(stops, here), from: [player.becak.x, player.becak.y] };
+    $('order-text').textContent = `Ke ${order.to.name} nggih.`;
+  }
+
+  function updateOrder(dt) {
+    const { x, y, heading, speed } = player.becak;
+    const drop = [order.to.x, order.to.y];
+    if (arrived([x, y], speed, drop)) {
+      const amount = fare(distance(order.from, drop));
+      earned += amount;
+      paid = true;
+      $('info').textContent = `Sampai di ${order.to.name}! Ongkos ${rupiah(amount)}.`;
+      $('earned').textContent = rupiah(earned);
+      takeOrder(order.to.key);
+      return;
+    }
+    const metres = distance([x, y], drop);
+    $('arrow').style.rotate = `${arrowAngle([x, y], heading, drop)}rad`;
+    $('metres').textContent = metres <= 12 ? 'berhenti di sini' : `${(Math.round(metres / 10) * 10).toLocaleString('id-ID')} m`;
+    for (const wheel of wheels) wheel.rotation.x -= (speed * Math.min(dt, 0.05)) / 0.33;
+  }
 
   // Klik tanpa menyeret = tanya nama bangunan: di titik bidik, atau di kursor bila tidak terkunci.
   const raycaster = new THREE.Raycaster();
@@ -99,20 +137,30 @@ async function start() {
     $('info').textContent = building ? label(building) : landmark?.name ?? '';
   });
 
-  button.disabled = false;
-  button.textContent = 'Mulai';
-  button.focus();
+  buttons.becak.disabled = false;
+  buttons.becak.textContent = 'Narik becak';
+  buttons.jalan.hidden = false;
+  buttons.becak.focus();
   // Browser menolak mengunci ulang sesaat setelah Esc; klik kedua akan berhasil.
-  button.addEventListener('click', () => player.start());
+  for (const [mode, button] of Object.entries(buttons)) button.addEventListener('click', () => player.start(mode));
 
   const timer = new THREE.Timer();
   renderer.setAnimationLoop((time) => {
     timer.update(time);
     const dt = timer.getDelta();
-    if (player.playing) player.update(dt);
-    const near = nearest([player.position.x, -player.position.z], landmarks);
-    if (near !== story) {
+    if (player.playing) {
+      player.update(dt);
+      if (player.mode === 'becak') updateOrder(dt);
+    }
+    becakModel.scene.position.set(player.becak.x, 0, -player.becak.y);
+    becakModel.scene.rotation.y = -player.becak.heading;
+    const near = nearest([player.position.x, -player.position.z], player.mode === 'becak' ? stops : landmarks);
+    if (near?.key !== story?.key) {
       story = near;
+      if (paid && !near) {
+        paid = false;
+        $('info').textContent = '';
+      }
       $('story-title').textContent = near?.name ?? '';
       $('story-text').textContent = near?.story ?? '';
     }
@@ -124,11 +172,11 @@ async function start() {
     renderer.render(scene, camera);
   });
 
-  if (import.meta.env.DEV) window.__game = { THREE, scene, camera, renderer, player, massing, gltf, monuments };
+  if (import.meta.env.DEV) window.__game = { THREE, stops, get order() { return order; }, get earned() { return earned; }, scene, camera, renderer, player, massing, gltf, monuments };
 }
 
 start().catch((error) => {
   console.error(error);
   $('error').textContent = 'Kota gagal dimuat. Muat ulang halaman.';
-  $('play').textContent = 'Gagal memuat';
+  $('ride').textContent = 'Gagal memuat';
 });

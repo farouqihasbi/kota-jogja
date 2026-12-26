@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { blocked, buildGrid, nearestFree } from '../src/collision.js';
-import { BECAK_RADIUS, drive } from '../src/becak.js';
+import { BECAK_RADIUS, drive, stepOff } from '../src/becak.js';
 
 const empty = buildGrid([]);
 const rest = { x: 0, y: 0, heading: 0, speed: 0 };
@@ -64,4 +64,17 @@ test('nearestFree menghormati radius becak', () => {
   const box = buildGrid([[[0, 0], [10, 0], [10, 10], [0, 10]]]);
   const [x, y] = nearestFree(box, [-0.5, 5], BECAK_RADIUS);
   assert.equal(blocked(box, x, y, BECAK_RADIUS), false);
+});
+
+test('turun dari becak: di samping becak, tidak pernah di balik tembok', () => {
+  const state = { x: 0, y: 0, heading: 0, speed: 0 };
+  assert.deepEqual(stepOff(empty, state).map((v) => Math.round(v * 10) / 10), [-1.2, 0]);
+  const leftWall = [[-11, -9], [-0.95, -9], [-0.95, 9], [-11, 9]];
+  assert.ok(stepOff(buildGrid([leftWall]), state)[0] > 1);
+  // Gang buntu sesempit becak, dindingnya tipis: di balik dinding ada tempat bebas yang tidak boleh dipilih.
+  const alley = buildGrid([
+    [[-1, -1], [-0.95, -1], [-0.95, 9], [-1, 9]], [[0.95, -1], [1, -1], [1, 9], [0.95, 9]],
+    [[-1, -1], [1, -1], [1, -0.95], [-1, -0.95]],
+  ]);
+  assert.deepEqual(stepOff(alley, state), [0, 0]);
 });

@@ -1,8 +1,11 @@
 import { Vector3 } from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
+import { drive, stepOff } from './becak.js';
 import { move, nearestFree } from './collision.js';
 
 const EYE = 1.7;
+const SADDLE = 1.85; // tinggi mata di sadel
+const SADDLE_BACK = 0.5; // sisa 0,4 m ke tembok, cukup untuk bidang dekat kamera
 const WALK = 4;
 const RUN = 10;
 const FLY = 25;
@@ -13,6 +16,8 @@ export function createPlayer(camera, domElement, grid, onPlaying) {
   const controls = new PointerLockControls(camera, domElement);
   const down = new Set();
   const look = new Vector3();
+  let mode = 'becak'; // atau 'jalan'
+  let becak = { x: 0, y: -15, heading: Math.PI, speed: 0 }; // 15 m selatan Tugu, menghadap Malioboro
   let flying = false;
   let playing = false;
   let dragMode = false; // dipakai bila browser menolak Pointer Lock
@@ -24,14 +29,37 @@ export function createPlayer(camera, domElement, grid, onPlaying) {
     onPlaying(value);
   }
 
+  // peta: x = x, y = -z
+  function sit() {
+    camera.position.set(
+      becak.x - SADDLE_BACK * Math.sin(becak.heading),
+      SADDLE,
+      -(becak.y - SADDLE_BACK * Math.cos(becak.heading)),
+    );
+  }
+
+  function setMode(next) {
+    if (next === mode) return;
+    mode = next;
+    flying = false;
+    becak.speed = 0;
+    if (mode === 'becak') {
+      sit();
+      camera.rotation.set(0, -becak.heading, 0);
+    } else {
+      const [x, y] = stepOff(grid, becak);
+      camera.position.set(x, EYE, -y);
+    }
+  }
+
   camera.rotation.order = 'YXZ';
-  camera.position.set(0, EYE, 15); // 15 m selatan Tugu
-  camera.rotation.set(0, Math.PI, 0); // menghadap selatan, ke Malioboro
+  camera.rotation.set(0, -becak.heading, 0);
+  sit();
 
   addEventListener('keydown', (event) => {
     if (!playing || !KEYS.includes(event.code)) return;
     event.preventDefault();
-    if (event.code === 'KeyF' && !event.repeat) {
+    if (event.code === 'KeyF' && !event.repeat && mode === 'jalan') {
       flying = !flying;
       if (!flying) { // mendarat di dalam atau mepet bangunan: geser ke tempat terbuka terdekat
         const [x, y] = nearestFree(grid, [camera.position.x, -camera.position.z]);
@@ -63,6 +91,15 @@ export function createPlayer(camera, domElement, grid, onPlaying) {
     const step = Math.min(dt, 0.05); // tab yang ditinggal tidak boleh membuat lompatan jauh
     const forward = axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown']);
     const side = axis(['KeyD', 'ArrowRight'], ['KeyA', 'ArrowLeft']);
+
+    if (mode === 'becak') {
+      const before = becak.heading;
+      becak = drive(becak, { pedal: forward, steer: side }, step, grid);
+      camera.rotation.y -= becak.heading - before; // pandangan ikut berbelok, mouse tetap bebas
+      sit();
+      return;
+    }
+
     const speed = flying ? FLY : axis(['ShiftLeft', 'ShiftRight'], []) ? RUN : WALK;
 
     camera.getWorldDirection(look);
@@ -79,7 +116,6 @@ export function createPlayer(camera, domElement, grid, onPlaying) {
       camera.position.z += dz;
       camera.position.y = Math.max(EYE, camera.position.y + axis(['Space'], ['KeyC']) * FLY * step);
     } else {
-      // peta: x = x, y = -z
       const [x, y] = move(grid, [camera.position.x, -camera.position.z], [dx, -dz]);
       camera.position.set(x, EYE, -y);
     }
@@ -88,7 +124,12 @@ export function createPlayer(camera, domElement, grid, onPlaying) {
   return {
     update,
     position: camera.position,
-    start: () => controls.lock(),
+    start(next) {
+      setMode(next);
+      controls.lock();
+    },
+    get mode() { return mode; },
+    get becak() { return becak; },
     get playing() { return playing; },
     get dragMode() { return dragMode; },
     get flying() { return flying; },

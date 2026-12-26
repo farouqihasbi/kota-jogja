@@ -17,7 +17,12 @@
     input:focus-visible, button:focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }
     #error { color: #ffb4a8; }
     #aim { position: fixed; top: 50%; left: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px #000; pointer-events: none; }
-    #info { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); }
+    #top { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); display: grid; justify-items: center; gap: 8px; width: max-content; max-width: calc(100vw - 32px); pointer-events: none; }
+    #order { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; font-variant-numeric: tabular-nums; }
+    #order[hidden] { display: none; }
+    #order-text { font-weight: 600; }
+    #arrow { display: inline-block; font-size: 20px; line-height: 1; color: #ffd166; }
+    #metres { display: inline-block; min-width: 4em; }
     #story { position: fixed; left: 16px; bottom: 32px; max-width: min(360px, calc(100vw - 64px)); }
     #story h2 { margin: 0 0 4px; font-size: 18px; }
     #story p { margin: 0; }
@@ -33,15 +38,25 @@
     <div class="panel">
       <h1>Jalan-jalan Jogja</h1>
       <p>Dari Tugu, lewat Malioboro, sampai Keraton.</p>
-      <p>WASD jalan · mouse melihat (atau seret) · Shift lari<br>F terbang · Spasi naik · C turun · Esc jeda</p>
+      <p><strong>Becak:</strong> W kayuh · S rem dan mundur · A/D belok<br>Ikuti panah, lalu berhenti di tujuan.</p>
+      <p><strong>Jalan kaki:</strong> WASD jalan · Shift lari · F terbang · Spasi naik · C turun</p>
+      <p>Mouse melihat (atau seret) · klik bangunan untuk namanya · Esc jeda</p>
       <p><label for="hour">Jam <output id="hour-label"></output></label><br>
         <input id="hour" type="range" min="6" max="22" step="0.5" value="10"></p>
-      <button id="play" type="button" disabled>Memuat kota…</button>
+      <button id="ride" type="button" disabled>Memuat kota…</button>
+      <button id="walk" type="button" hidden>Jalan kaki</button>
       <p id="error" role="alert"></p>
     </div>
   </main>
   <div id="aim" aria-hidden="true" hidden></div>
-  <div id="info" class="panel" role="status"></div>
+  <div id="top">
+    <div id="order" class="panel" hidden>
+      <span id="order-text" role="status"></span>
+      <span><span id="arrow" aria-hidden="true">↑</span> <span id="metres"></span></span>
+      <span id="earned">Rp0</span>
+    </div>
+    <div id="info" class="panel" role="status"></div>
+  </div>
   <div id="story" class="panel" aria-live="polite"><h2 id="story-title"></h2><p id="story-text"></p></div>
   <div id="credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
   <script type="module" src="/src/main.js"></script>
