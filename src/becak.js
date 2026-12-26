@@ -1,6 +1,6 @@
 import { move } from './collision.js';
 
-// shortcut: becak dianggap lingkaran, ujung depannya bisa masuk tembok ±0,35 m; pakai kotak bila mengganggu.
+// shortcut: becak dianggap lingkaran, ujung depannya bisa masuk tembok ±0,3 m; pakai kotak bila mengganggu.
 export const BECAK_RADIUS = 0.9;
 const TOP = 5; // m/s = 18 km/jam
 const PEDAL = 2.5;

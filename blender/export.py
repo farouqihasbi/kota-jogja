@@ -1,8 +1,9 @@
 """Menggabungkan OBJ dari Grasshopper menjadi GLB ringan.
 
-Jalankan: blender -b --factory-startup --python-exit-code 1 -P blender/export.py
+Jalankan: blender -b --factory-startup --python-exit-code 1 -P blender/export.py [-- city landmarks becak]
 """
 import os
+import sys
 
 import bpy
 
@@ -72,22 +73,29 @@ def city():
 COLOURS = {
     'putih': (0.8, 0.78, 0.72), 'emas': (0.75, 0.45, 0.05), 'merah': (0.36, 0.05, 0.03),
     'hijau': (0.02, 0.16, 0.1), 'kaca': (0.02, 0.03, 0.04), 'abu': (0.22, 0.21, 0.2),
+    'daun': (0.06, 0.42, 0.05), 'oranye': (0.7, 0.13, 0.02), 'jok': (0.45, 0.02, 0.02),
+    'hitam': (0.012, 0.012, 0.014), 'krom': (0.45, 0.46, 0.48), 'kulit': (0.36, 0.17, 0.08),
+    'batik': (0.22, 0.09, 0.03), 'celana': (0.03, 0.04, 0.09),
 }
 
 
-def landmarks():
+def coloured(name):
+    """out/<name>.obj berisi objek <node>-<warna>; satu node per nama."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    materials = {name: material(name, rgb) for name, rgb in COLOURS.items()}
+    materials = {colour: material(colour, rgb) for colour, rgb in COLOURS.items()}
     parts = {}
-    for obj in import_obj(os.path.join(ROOT, 'out', 'landmarks.obj')):
-        name, colour = obj.name.split('.')[0].split('-')
+    for obj in import_obj(os.path.join(ROOT, 'out', name + '.obj')):
+        node, colour = obj.name.split('.')[0].rsplit('-', 1)
         obj.data.materials.clear()
         obj.data.materials.append(materials[colour])
-        parts.setdefault(name, []).append(obj)
-    for name, objects in parts.items():
-        join(objects, name)
-    export(os.path.join(ROOT, 'public', 'models', 'landmarks.glb'))
+        parts.setdefault(node, []).append(obj)
+    for node, objects in parts.items():
+        join(objects, node)
+        if node.startswith('roda'):  # titik asal di poros supaya bisa diputar
+            bpy.ops.object.origin_set(type='ORIGIN_GEOMETRY', center='BOUNDS')
+    export(os.path.join(ROOT, 'public', 'models', name + '.glb'))
 
 
-city()
-landmarks()
+only = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ['city', 'landmarks', 'becak']
+for model in only:
+    city() if model == 'city' else coloured(model)

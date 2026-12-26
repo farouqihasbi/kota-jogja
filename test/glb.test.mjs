@@ -75,3 +75,35 @@ test('landmarks.glb: Tugu, stasiun, dan Pagelaran ada di tempatnya', () => {
     assert.ok(Math.abs(middle(bounds, 2) - (Math.min(...zs) + Math.max(...zs)) / 2) < 5, `${name} z`);
   }
 });
+
+test('becak.glb: ukuran Perda DIY 5/2016, menghadap -Z, roda berputar di porosnya', () => {
+  const { file, json } = readGlb('public/models/becak.glb');
+  assert.ok(file.length < 2e6, `${file.length} byte`);
+  const total = { min: [Infinity, Infinity, Infinity], max: [-Infinity, -Infinity, -Infinity] };
+  const parts = {};
+  for (const name of ['badan', 'roda-kiri', 'roda-kanan', 'roda-belakang']) {
+    const node = json.nodes.find((n) => n.name === name);
+    assert.ok(node, `node ${name}`);
+    const at = node.translation ?? [0, 0, 0];
+    const boxes = json.meshes[node.mesh].primitives.map((p) => json.accessors[p.attributes.POSITION]);
+    const min = [0, 1, 2].map((i) => Math.min(...boxes.map((b) => b.min[i])));
+    const max = [0, 1, 2].map((i) => Math.max(...boxes.map((b) => b.max[i])));
+    parts[name] = at;
+    if (name !== 'badan') {
+      min.forEach((v, i) => assert.ok(Math.abs(v + max[i]) < 0.02, `${name}: poros tidak di tengah`));
+      assert.ok(Math.abs(at[1] + min[1]) < 0.02, `${name}: tidak menapak tanah`);
+      assert.ok(at[1] > 0.25 && at[1] < 0.4, `${name}: tinggi poros ${at[1]}`);
+    }
+    for (const i of [0, 1, 2]) {
+      total.min[i] = Math.min(total.min[i], at[i] + min[i]);
+      total.max[i] = Math.max(total.max[i], at[i] + max[i]);
+    }
+  }
+  assert.ok(parts['roda-kiri'][0] < 0 && parts['roda-kanan'][0] > 0);
+  assert.ok(parts['roda-kiri'][2] < 0 && parts['roda-kanan'][2] < 0 && parts['roda-belakang'][2] > 0);
+  const [width, height, length] = [0, 1, 2].map((i) => total.max[i] - total.min[i]);
+  assert.ok(width > 0.9 && width < 1.1, `lebar ${width}`);
+  assert.ok(length > 2.2 && length < 2.4, `panjang ${length}`);
+  assert.ok(height > 1.4 && height < 1.6, `tinggi ${height}`);
+  assert.ok(Math.abs(total.min[2] + total.max[2]) < 0.1, 'titik nol harus di tengah becak');
+});
