@@ -60,7 +60,7 @@ const TURNS = [0, 15, -15, 30, -30, 45, -45, 60, -60, 75, -75].map((degrees) => 
   return [Math.cos(a) * Math.cos(a), Math.cos(a) * Math.sin(a)];
 });
 
-export function move(grid, from, delta) {
+export function move(grid, from, delta, radius = RADIUS) {
   const steps = Math.ceil(Math.hypot(...delta) / STEP);
   let [x, y] = from;
   for (let i = 0; i < steps; i += 1) {
@@ -68,7 +68,7 @@ export function move(grid, from, delta) {
     const dy = delta[1] / steps;
     const now = clearance(grid, x, y);
     // Di dalam bangunan: bebas keluar. Menempel tembok: hanya boleh tidak makin dekat.
-    const limit = Math.min(RADIUS, now) - 1e-9;
+    const limit = Math.min(radius, now) - 1e-9;
     const turn = TURNS.find(([c, s]) => now < 0 || clearance(grid, x + dx * c - dy * s, y + dx * s + dy * c) >= limit);
     if (!turn) break;
     x += dx * turn[0] - dy * turn[1];
@@ -78,13 +78,13 @@ export function move(grid, from, delta) {
 }
 
 // Titik bebas terdekat; dipakai saat mendarat supaya pemain tidak terjepit di antara bangunan.
-export function nearestFree(grid, [x, y]) {
-  if (!blocked(grid, x, y)) return [x, y];
+export function nearestFree(grid, [x, y], radius = RADIUS) {
+  if (!blocked(grid, x, y, radius)) return [x, y];
   for (let r = 0.5; r <= 100; r += 0.5) {
     for (let k = 0; k < 16; k += 1) {
       const a = (k * Math.PI) / 8;
       const point = [x + r * Math.cos(a), y + r * Math.sin(a)];
-      if (!blocked(grid, ...point)) return point;
+      if (!blocked(grid, ...point, radius)) return point;
     }
   }
   return [x, y];
