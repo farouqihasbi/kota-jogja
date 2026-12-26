@@ -176,6 +176,7 @@ async function start() {
       camera.updateProjectionMatrix();
     }
     light.follow(player.position);
+    decor.follow(camera.position);
     renderer.render(scene, camera);
   });
 

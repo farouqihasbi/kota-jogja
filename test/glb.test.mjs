@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { PLAZA } from '../src/street.js';
+import { PLAZA, REACH, gap, split } from '../src/street.js';
+import { RANGE, axisX } from '../tools/corridor.mjs';
 
 function readGlb(path) {
   const file = readFileSync(path);
@@ -188,7 +189,13 @@ test('anggaran seluruh gim: unduhan di bawah 30 MB, adegan di bawah 900 ribu seg
   const all = (json) => json.nodes.filter((n) => n.mesh !== undefined && n.name !== 'pengayuh').reduce((sum, n) => sum + triangles(json, n.name), 0);
   const { props } = JSON.parse(readFileSync('public/data/street.json', 'utf8'));
   const [city, shops, landmarks, becak, items] = ['city', 'shops', 'landmarks', 'becak', 'props'].map((name) => readGlb(`public/models/${name}.glb`).json);
-  const furniture = Object.entries(props).reduce((sum, [kind, list]) => sum + list.length * (kind === 'becak' ? all(becak) : triangles(items, kind)), 0);
-  const total = all(city) + all(shops) + all(landmarks) + all(becak) + furniture;
-  assert.ok(total < 900e3, `${total} segitiga`);
+  const models = all(city) + all(shops) + all(landmarks) + all(becak);
+  for (let y = RANGE.north; y >= RANGE.south; y -= 100) {
+    const here = { x: axisX(y), z: -y };
+    const furniture = Object.entries(props).reduce((sum, [kind, list]) => {
+      const drawn = split(list).filter((group) => gap(group, here) < (REACH[kind] ?? Infinity)).flat().length;
+      return sum + drawn * (kind === 'becak' ? all(becak) : triangles(items, kind));
+    }, 0);
+    assert.ok(models + furniture < 900e3, `${models + furniture} segitiga di y ${y}`);
+  }
 });

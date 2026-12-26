@@ -4,21 +4,38 @@ import {
 } from 'three';
 import { ASPHALT, SIGNS, STONE, asphalt, grass, leaves, pool, sand, signAtlas, stone } from './patterns.js';
 
-const CHUNK = 110; // m; potongan di luar pandangan tidak ikut digambar
+export const STRETCH = 120; // m; potongan di luar pandangan tidak ikut digambar
+// Jarak (m) terjauh tiap perabot masih digambar; jenis lain selalu digambar.
+export const REACH = { bola: 220, bangku: 220, bak: 300, papan: 220, pagar: 400, kanopi: 500, lampu: 500, pohon: 700, beringin: 900 };
 const PEOPLE = ['pengayuh', 'penumpang']; // becak mangkal kosong
 const UP = new Vector3(0, 1, 0);
 const LAMP = new Color(1, 0.58, 0.22);
 
+export const split = (places) => [...Map.groupBy(places, ([, y]) => Math.floor(y / STRETCH)).values()];
+
+// Jarak mendatar dari pemain (koordinat three.js) ke kotak yang memuat semua titik peta.
+export function gap(places, { x, z }) {
+  const beyond = (values, v) => Math.max(Math.min(...values) - v, v - Math.max(...values), 0);
+  return Math.hypot(beyond(places.map((p) => p[0]), x), beyond(places.map((p) => p[1]), -z));
+}
+
+export function reveal(meshes, position) {
+  for (const mesh of meshes) mesh.visible = gap(mesh.userData.corners, position) < mesh.userData.reach;
+}
+
 // Satu InstancedMesh per benda, per material, per ruas.
-export function plant(template, places, vary) {
+export function plant(template, places, vary, reach = Infinity) {
   template.updateWorldMatrix(false, true);
   const home = template.matrixWorld.clone().invert();
-  const chunks = Map.groupBy(places, ([, y]) => Math.floor(y / CHUNK));
+  const groups = split(places).map((group) => {
+    const [xs, ys] = [0, 1].map((k) => group.map((place) => place[k]));
+    return { group, corners: [[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]] };
+  });
   const meshes = [];
   template.traverse((part) => {
     if (!part.isMesh || [part.name, part.parent.name].some((name) => PEOPLE.includes(name))) return;
     const local = home.clone().multiply(part.matrixWorld);
-    for (const group of chunks.values()) {
+    for (const { group, corners } of groups) {
       const mesh = new InstancedMesh(part.geometry, part.material, group.length);
       group.forEach(([x, y, heading], i) => {
         const size = vary ? 0.85 + 0.35 * ((Math.abs(x * 7 + y) * 0.618) % 1) : 1;
@@ -27,6 +44,7 @@ export function plant(template, places, vary) {
         );
         mesh.setMatrixAt(i, place.multiply(local));
       });
+      mesh.userData = { corners, reach };
       mesh.castShadow = true;
       mesh.receiveShadow = !part.material.isMeshLambertMaterial;
       meshes.push(mesh);
@@ -162,10 +180,11 @@ export function createStreet({ props, becak, shops, city, monuments }, street) {
   for (const name of WALLS) weather(named(shops, name));
   for (const name of ['putih', 'krem', 'genteng']) weather(named(monuments, name));
 
-  for (const [kind, places] of Object.entries(street.props)) {
+  const furniture = Object.entries(street.props).flatMap(([kind, places]) => {
     const template = kind === 'becak' ? becak : props.getObjectByName(kind);
-    group.add(...plant(template, places, ['pohon', 'beringin'].includes(kind)));
-  }
+    return plant(template, places, ['pohon', 'beringin'].includes(kind), REACH[kind]);
+  });
+  group.add(...furniture);
   group.add(...pave(street));
   const signs = hangSigns(street.signs);
   glow.push([signs.material, 1.3]);
@@ -185,5 +204,5 @@ export function createStreet({ props, becak, shops, city, monuments }, street) {
     pools.visible = amount > 0;
   }
   setNight(0);
-  return { group, setNight };
+  return { group, setNight, follow: (position) => reveal(furniture, position) };
 }

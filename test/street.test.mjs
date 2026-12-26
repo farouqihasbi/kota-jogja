@@ -7,7 +7,7 @@ import { blocked, buildGrid } from '../src/collision.js';
 import { cityRings, dropPoint } from '../src/world.js';
 import { RANGE, at, axisX } from '../tools/corridor.mjs';
 import { shelves } from '../src/patterns.js';
-import { plant } from '../src/street.js';
+import { REACH, STRETCH, gap, plant, reveal, split } from '../src/street.js';
 import { lineDistance } from '../tools/geo.mjs';
 import { layout } from '../tools/street.mjs';
 import { findRoute, ride } from './driver.mjs';
@@ -138,6 +138,33 @@ test('becak mangkal kosong: tanpa pengayuh dan tanpa penumpang', () => {
   driver.add(part('pengayuh_1'));
   template.add(part('badan'), driver, part('penumpang'));
   assert.equal(plant(template, [[0, 0, 0], [3, 0, 0]], false).length, 1);
+});
+
+test('perabot dipecah per ruas tanpa ada yang hilang atau ganda', () => {
+  for (const [kind, places] of Object.entries(street.props)) {
+    const groups = split(places);
+    assert.deepEqual(groups.flat().map(String).sort(), places.map(String).sort(), kind);
+    for (const group of groups) {
+      const ys = group.map(([, y]) => y);
+      assert.ok(Math.max(...ys) - Math.min(...ys) <= STRETCH, `${kind} sepanjang ${Math.max(...ys) - Math.min(...ys)} m`);
+    }
+  }
+});
+
+test('perabot jauh disembunyikan dan muncul saat didekati', () => {
+  const template = new Group();
+  template.add(new Mesh(new BoxGeometry(), new MeshStandardMaterial()));
+  const meshes = plant(template, [[0, -10, 0], [0, -20, 0], [0, -500, 0]], false, REACH.bola);
+  const seen = () => meshes.map((mesh) => mesh.visible);
+  assert.equal(meshes.length, 2);
+  reveal(meshes, { x: 0, z: 10 });
+  assert.deepEqual(seen(), [true, false]);
+  reveal(meshes, { x: 0, z: 500 - REACH.bola + 1 }); // jarak ke tepi ruas, bukan ke tengahnya
+  assert.deepEqual(seen(), [false, true]);
+  const always = plant(template, [[0, -10, 0]], false);
+  reveal(always, { x: 0, z: 9000 });
+  assert.equal(always[0].visible, true);
+  assert.equal(gap([[0, -10], [30, -20]], { x: 34, z: 23 }), 5);
 });
 
 test('semua papan nama muat di satu gambar tanpa tumpang tindih', () => {
