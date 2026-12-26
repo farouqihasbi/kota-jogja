@@ -1,12 +1,14 @@
 """Menggabungkan OBJ dari Grasshopper menjadi GLB ringan.
 
-Jalankan: blender -b --factory-startup --python-exit-code 1 -P blender/export.py [-- city shops landmarks becak]
+Jalankan: blender -b --factory-startup --python-exit-code 1 -P blender/export.py [-- city shops landmarks becak props]
 """
 import math
 import os
+import random
 import sys
 
 import bpy
+from mathutils import Euler, Vector
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -44,10 +46,10 @@ def import_obj(path):
     return list(bpy.context.selected_objects)
 
 
-def export(path):
+def export(path, texcoords=False):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', export_attributes=True,
-                              export_texcoords=False)
+                              export_texcoords=texcoords)
 
 
 def tag(obj, number):
@@ -93,6 +95,16 @@ TOKO = {
     'ungu': ((0.13, 0.08, 0.16),), 'merah': ((0.4, 0.05, 0.035),), 'cokelat': ((0.16, 0.075, 0.035), 0.6),
     'genteng': ((0.27, 0.1, 0.055), 0.85), 'kaca': ((0.03, 0.045, 0.055), 0.12), 'etalase': ((0.09, 0.08, 0.06), 0.15),
 }
+PROPS = {
+    'hijau': ((0.012, 0.09, 0.06), 0.45), 'cahaya': ((0.75, 0.7, 0.58), 0.3), 'hitam': ((0.015, 0.016, 0.018), 0.45),
+    'kayu': ((0.11, 0.06, 0.035), 0.6), 'batu': ((0.42, 0.4, 0.36), 0.9), 'tanah': ((0.06, 0.04, 0.03), 1.0),
+    'batang': ((0.12, 0.09, 0.07), 0.95), 'daun': ((1.0, 1.0, 1.0), 0.8),
+}
+# Gumpalan daun: (pusat, jari-jari, jumlah lembar, ukuran lembar). Gambar daunnya dari src/patterns.js.
+CROWN = [((1.7, 0.4, 5.1), (1.7, 1.6, 1.0), 72, 1.35), ((-1.6, 0.9, 5.3), (1.7, 1.6, 1.0), 72, 1.35),
+         ((0.3, -1.7, 5.2), (1.6, 1.6, 1.0), 72, 1.35), ((-0.3, 1.6, 6.1), (1.6, 1.5, 0.9), 62, 1.3),
+         ((0.1, 0.0, 6.6), (1.7, 1.7, 0.9), 72, 1.35)]
+SHRUBS = [((-2.4 + 0.8 * k, 0.0, 0.55), (0.5, 0.36, 0.3), 24, 0.42) for k in range(7)]
 BECAK = {
     'daun': ((0.05, 0.36, 0.04), 0.35, 0.0, 1.0), 'oranye': ((0.62, 0.11, 0.015), 0.35, 0.0, 1.0),
     'putih': ((0.78, 0.77, 0.74), 0.3, 0.0, 0.6), 'krom': ((0.75, 0.76, 0.78), 0.18, 1.0),
@@ -102,21 +114,49 @@ BECAK = {
 }
 
 
-def smooth(obj):
-    """Permukaan lengkung halus, rusuk lebih tajam dari 40 derajat tetap tajam."""
+def smooth(obj, sharp=40):
+    """Permukaan lengkung halus, rusuk lebih tajam dari `sharp` derajat tetap tajam."""
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.mesh.remove_doubles(threshold=0.0002)
     bpy.ops.object.mode_set(mode='OBJECT')
     obj.data.polygons.foreach_set('use_smooth', [True] * len(obj.data.polygons))
-    obj.data.set_sharp_from_angle(angle=math.radians(40))
+    obj.data.set_sharp_from_angle(angle=math.radians(sharp))
+
+
+def foliage(blobs, look):
+    """Lembar segi empat acak di kulit gumpalan; normal menjauhi pusat supaya cahayanya seperti tajuk utuh."""
+    pick = random.Random(7)
+    points, normals, faces = [], [], []
+    for centre, radii, count, size in blobs:
+        for _ in range(count):
+            out = Vector([pick.gauss(0, 1) for _ in range(3)]).normalized()
+            middle = Vector(centre) + Vector([o * r for o, r in zip(out, radii)]) * pick.uniform(0.7, 1.0)
+            turn = Euler([pick.uniform(-0.9, 0.9), pick.uniform(-0.9, 0.9), pick.uniform(0, 6.28)])
+            half = size * pick.uniform(0.4, 0.6)
+            faces.append(range(len(points), len(points) + 4))
+            for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                offset = Vector((u * half, v * half, 0))
+                offset.rotate(turn)
+                points.append(middle + offset)
+                normals.append((out + Vector((0, 0, 0.5))).normalized())
+    mesh = bpy.data.meshes.new('daun')
+    mesh.from_pydata(points, [], [list(f) for f in faces])
+    uv = mesh.uv_layers.new(name='UVMap')
+    for i, corner in enumerate(uv.data):
+        corner.uv = ((0, 0), (1, 0), (1, 1), (0, 1))[i % 4]
+    mesh.normals_split_custom_set_from_vertices(normals)
+    mesh.materials.append(look)
+    obj = bpy.data.objects.new('daun', mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    return obj
 
 
 def coloured(name):
     """out/<name>.obj berisi objek <node>-<warna>; satu node per nama."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    becak = name == 'becak'
-    materials = ({colour: material(colour, *look) for colour, look in BECAK.items()} if becak
+    looks = {'becak': BECAK, 'props': PROPS}.get(name)
+    materials = ({colour: material(colour, *look) for colour, look in looks.items()} if looks
                  else {colour: material(colour, rgb) for colour, rgb in COLOURS.items()})
     parts = {}
     for obj in import_obj(os.path.join(ROOT, 'out', name + '.obj')):
@@ -126,11 +166,17 @@ def coloured(name):
         parts.setdefault(node, []).append(obj)
     for node, objects in parts.items():
         joined = join(objects, node)
-        if becak:
-            smooth(joined)
+        if looks:
+            smooth(joined, 40 if name == 'becak' else 62)  # pipa perabot bersisi enam
+        leaves = {'pohon': CROWN, 'bak': SHRUBS}.get(node)
+        if leaves:  # setelah dihaluskan, supaya normal daun tidak ikut dihitung ulang
+            foliage(leaves, materials['daun']).select_set(True)
+            joined.select_set(True)
+            bpy.context.view_layer.objects.active = joined
+            bpy.ops.object.join()
         if node.startswith('roda'):  # titik asal di poros supaya bisa diputar
             bpy.ops.object.origin_set(type='ORIGIN_GEOMETRY', center='BOUNDS')
-    export(os.path.join(ROOT, 'public', 'models', name + '.glb'))
+    export(os.path.join(ROOT, 'public', 'models', name + '.glb'), texcoords=name == 'props')
 
 
 def shops():
@@ -146,6 +192,6 @@ def shops():
     export(os.path.join(ROOT, 'public', 'models', 'shops.glb'))
 
 
-only = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ['city', 'shops', 'landmarks', 'becak']
+only = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ['city', 'shops', 'landmarks', 'becak', 'props']
 for model in only:
     {'city': city, 'shops': shops}.get(model, lambda: coloured(model))()

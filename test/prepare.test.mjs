@@ -27,3 +27,14 @@ test('assemble: bangunan yang disembunyikan ikon tidak menjadi toko', () => {
   assert.ok(assemble([element], []).buildings[0].shop);
   assert.equal('shop' in assemble([element], [{ excludeWays: [9] }]).buildings[0], false);
 });
+
+test('assemble: garis trotoar OSM di dalam potongan tidak digambar sebagai aspal', () => {
+  const at = (x, y) => ({ lat: -7.7829099 + y / 110574, lon: 110.3670713 + x / 110292 });
+  const way = (id, highway, ...geometry) => ({ type: 'way', id, tags: { highway }, geometry });
+  const { roads } = assemble([
+    way(1, 'footway', at(-184, -1500), at(-190, -1600)),
+    way(2, 'footway', at(-500, -1500), at(-500, -1600)),
+    way(357658484, 'secondary', at(-179, -1431), at(-186, -1487)),
+  ], []);
+  assert.deepEqual(roads.map((r) => [r.width, r.main ?? false]), [[2, false], [7, true]]);
+});

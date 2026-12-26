@@ -151,3 +151,17 @@ test('becak.glb: ukuran Perda DIY 5/2016, menghadap -Z, roda berputar di porosny
   assert.ok(height > 1.4 && height < 1.6, `tinggi ${height}`);
   assert.ok(Math.abs(total.min[2] + total.max[2]) < 0.1, 'titik nol harus di tengah becak');
 });
+
+test('props.glb: enam perabot ringan yang berdiri di titik nol', () => {
+  const { file, json } = readGlb('public/models/props.glb');
+  assert.ok(file.length < 1.5e6, `${file.length} byte`);
+  for (const [name, most] of [['lampu', 900], ['bangku', 450], ['bola', 100], ['bak', 900], ['pohon', 1100], ['papan', 200]]) {
+    const bounds = boundsOf(json, name);
+    assert.ok(triangles(json, name) <= most, `${name}: ${triangles(json, name)} segitiga`);
+    assert.ok(Math.abs(bounds.min[1]) < 0.1, `${name} tidak menapak: ${bounds.min[1]}`);
+    if (name !== 'pohon') assert.ok(Math.abs(middle(bounds, 0)) < 0.1, `${name} tidak di tengah`);
+  }
+  for (const { material, attributes } of json.meshes.flatMap((mesh) => mesh.primitives)) {
+    if (json.materials[material].name === 'daun') assert.ok('TEXCOORD_0' in attributes, 'daun tanpa koordinat tekstur');
+  }
+});

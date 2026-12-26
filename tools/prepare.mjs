@@ -1,9 +1,13 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { buildingHeight, project, toRing } from './geo.mjs';
+import { MAIN, RANGE, axisX } from './corridor.mjs';
 import { separateSigns, shopOf } from './shops.mjs';
 
 const ROAD_WIDTH = { primary: 12, secondary: 10, tertiary: 8, residential: 5, footway: 2, path: 2 };
+const ON_FOOT = ['footway', 'path', 'pedestrian', 'steps'];
+// Di potongan yang dirinci, trotoar dibentuk street.json.
+const detailed = ([x, y]) => y < RANGE.north && y > RANGE.south - 10 && Math.abs(x - axisX(y)) < 24;
 
 // places: landmark dan ikon; excludeWays-nya diganti model sendiri.
 export function assemble(elements, places) {
@@ -23,7 +27,11 @@ export function assemble(elements, places) {
       buildings.push(building);
     } else if (tags?.highway && geometry?.length > 1) {
       const path = geometry.map(({ lat, lon }) => project(lat, lon).map((v) => Math.round(v * 100) / 100));
-      roads.push({ width: ROAD_WIDTH[tags.highway] ?? 4, path });
+      if (MAIN.includes(way)) roads.push({ width: 7, path, main: true });
+      else {
+        const kept = ON_FOOT.includes(tags.highway) ? path.filter((p) => !detailed(p)) : path;
+        if (kept.length > 1) roads.push({ width: ROAD_WIDTH[tags.highway] ?? 4, path: kept });
+      }
     }
   }
   separateSigns(buildings.filter((b) => b.shop));

@@ -6,7 +6,7 @@
   },
   "scripts": {
     "test": "node --test",
-    "data": "node tools/fetch-osm.mjs && node tools/prepare.mjs",
+    "data": "node tools/fetch-osm.mjs && node tools/prepare.mjs && node tools/street.mjs",
     "dev": "vite"
   },
   "type": "module",

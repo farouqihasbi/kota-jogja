@@ -10,10 +10,10 @@ import Rhino.Geometry as rg
 from landmarks import box, cylinder, face, hip_roof, local_frame, loft, point
 
 
-def quality():
+def quality(degrees=50):
     """Mesh kasar: pipa enam sisi sudah cukup dilihat dari jalan."""
     coarse = rg.MeshingParameters()
-    coarse.GridAngle = math.radians(50)
+    coarse.GridAngle = math.radians(degrees)
     coarse.GridAspectRatio = 0
     coarse.SimplePlanes = True
     coarse.RefineGrid = False
