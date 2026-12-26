@@ -127,7 +127,7 @@ async function start() {
     const hit = raycaster.intersectObjects([gltf.scene, shops.scene, monuments.scene], true)[0];
     const ids = hit?.object.geometry.attributes._bid; // GLTFLoader mengecilkan nama atribut
     const building = ids && massing.buildings[Math.round(ids.getX(hit.face.a))];
-    const landmark = hit && landmarks.find((l) => [hit.object.name, hit.object.parent.name].includes(l.key));
+    const landmark = hit && [...landmarks, ...icons].find((l) => [hit.object.name, hit.object.parent.name].includes(l.key));
     $('info').textContent = building ? label(building) : landmark?.name ?? '';
   });
 

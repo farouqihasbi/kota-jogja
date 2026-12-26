@@ -159,17 +159,20 @@ def mesh_of(breps, quality=rg.MeshingParameters.FastRenderMesh):
     return mesh
 
 
-def run(json_path, out_path):
+def run(json_path, out_path, icons_path):
+    import icons  # di sini karena icons memakai pembantu di berkas ini
     with io.open(json_path, encoding='utf-8') as handle:
         by_way = dict((b['way'], b) for b in json.load(handle)['buildings'])
     models = [('tugu', tugu(), None)]
     for name, way, build in (('stasiun', 292847500, stasiun), ('pagelaran', 337341514, pagelaran)):
         bounds, rotation = local_frame(by_way[way]['ring'])
         models.append((name, build(*bounds), rotation))
+    models = [entry + (rg.MeshingParameters.FastRenderMesh,) for entry in models]
+    models += [entry + (icons.quality(),) for entry in icons.models(icons_path)]
     items = []
-    for name, parts, rotation in models:
+    for name, parts, rotation, quality in models:
         for colour in sorted(parts):
-            mesh = mesh_of(parts[colour])
+            mesh = mesh_of(parts[colour], quality)
             if rotation is not None:
                 mesh.Transform(rotation)
             items.append((u'%s-%s' % (name, colour), mesh))

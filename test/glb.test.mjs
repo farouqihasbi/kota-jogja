@@ -74,20 +74,20 @@ test('shops.glb: semua toko, ringan, dan di tapaknya', () => {
   assert.ok(triangles(json, 'shops') / shops.length <= 900, `${triangles(json, 'shops') / shops.length} segitiga per toko`);
 });
 
+const boundsOf = (json, name) => {
+  const node = json.nodes.find((n) => n.name === name);
+  assert.ok(node, `node ${name}`);
+  const accessors = json.meshes[node.mesh].primitives.map((p) => json.accessors[p.attributes.POSITION]);
+  return {
+    min: [0, 1, 2].map((i) => Math.min(...accessors.map((a) => a.min[i]))),
+    max: [0, 1, 2].map((i) => Math.max(...accessors.map((a) => a.max[i]))),
+  };
+};
+const middle = (b, i) => (b.min[i] + b.max[i]) / 2;
+
 test('landmarks.glb: Tugu, stasiun, dan Pagelaran ada di tempatnya', () => {
   const { json } = readGlb('public/models/landmarks.glb');
-  const boundsOf = (name) => {
-    const node = json.nodes.find((n) => n.name === name);
-    assert.ok(node, `node ${name}`);
-    const accessors = json.meshes[node.mesh].primitives.map((p) => json.accessors[p.attributes.POSITION]);
-    return {
-      min: [0, 1, 2].map((i) => Math.min(...accessors.map((a) => a.min[i]))),
-      max: [0, 1, 2].map((i) => Math.max(...accessors.map((a) => a.max[i]))),
-    };
-  };
-  const middle = (b, i) => (b.min[i] + b.max[i]) / 2;
-
-  const tugu = boundsOf('tugu');
+  const tugu = boundsOf(json, 'tugu');
   assert.ok(tugu.max[1] > 14 && tugu.max[1] < 16, `tinggi Tugu ${tugu.max[1]}`);
   assert.ok(Math.abs(middle(tugu, 0)) < 0.2 && Math.abs(middle(tugu, 2)) < 0.2);
 
@@ -97,9 +97,25 @@ test('landmarks.glb: Tugu, stasiun, dan Pagelaran ada di tempatnya', () => {
     assert.ok(building.hidden, `balok generik ${name} harus disembunyikan`);
     const xs = building.ring.map((p) => p[0]);
     const zs = building.ring.map((p) => -p[1]);
-    const bounds = boundsOf(name);
+    const bounds = boundsOf(json, name);
     assert.ok(Math.abs(middle(bounds, 0) - (Math.min(...xs) + Math.max(...xs)) / 2) < 5, `${name} x`);
     assert.ok(Math.abs(middle(bounds, 2) - (Math.min(...zs) + Math.max(...zs)) / 2) < 5, `${name} z`);
+  }
+});
+
+test('landmarks.glb: empat ikon Ketandan-Ngejaman setinggi dan setempat aslinya', () => {
+  const { file, json } = readGlb('public/models/landmarks.glb');
+  assert.ok(file.length < 4e6, `${file.length} byte`);
+  const heights = { 'gapura-ketandan': [8, 9], beringharjo: [10, 12], 'teras-malioboro': [15, 18], ngejaman: [3.3, 3.9] };
+  for (const { key, solidRings } of JSON.parse(readFileSync('src/icons.json', 'utf8'))) {
+    const bounds = boundsOf(json, key);
+    const [low, high] = heights[key];
+    assert.ok(bounds.max[1] >= low && bounds.max[1] <= high, `tinggi ${key} ${bounds.max[1]}`);
+    const points = solidRings.flat();
+    for (const [axis, values] of [[0, points.map((p) => p[0])], [2, points.map((p) => -p[1])]]) {
+      const centre = (Math.min(...values) + Math.max(...values)) / 2;
+      assert.ok(Math.abs(middle(bounds, axis) - centre) < 3, `${key}: ${middle(bounds, axis)} != ${centre}`);
+    }
   }
 });
 
