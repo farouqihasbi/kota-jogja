@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+function readGlb(path) {
+  const file = readFileSync(path);
+  const jsonLength = file.readUInt32LE(12);
+  const json = JSON.parse(file.subarray(20, 20 + jsonLength).toString('utf8'));
+  return { file, json, bin: file.subarray(28 + jsonLength) };
+}
+
+test('city.glb: ringan, ber-ID bangunan, dan seukuran koridor', () => {
+  const { file, json, bin } = readGlb('public/models/city.glb');
+  assert.ok(file.length < 30e6, `${file.length} byte`);
+  const primitives = json.meshes.flatMap((mesh) => mesh.primitives);
+  assert.ok(primitives.length < 20, `${primitives.length} primitive`);
+  for (const name of ['buildings', 'roads', 'ground']) {
+    assert.ok(json.nodes.some((node) => node.name === name), `node ${name}`);
+  }
+
+  const node = json.nodes.find((n) => n.name === 'buildings');
+  const ids = new Set();
+  const min = [Infinity, Infinity, Infinity];
+  const max = [-Infinity, -Infinity, -Infinity];
+  for (const { attributes } of json.meshes[node.mesh].primitives) {
+    const position = json.accessors[attributes.POSITION];
+    position.min.forEach((v, i) => { min[i] = Math.min(min[i], v); });
+    position.max.forEach((v, i) => { max[i] = Math.max(max[i], v); });
+    const bid = json.accessors[attributes._BID];
+    assert.equal(bid.componentType, 5126, '_BID harus FLOAT');
+    const view = json.bufferViews[bid.bufferView];
+    const start = (view.byteOffset ?? 0) + (bid.byteOffset ?? 0);
+    for (let i = 0; i < bid.count; i += 1) ids.add(bin.readFloatLE(start + i * (view.byteStride ?? 4)));
+  }
+
+  const { buildings } = JSON.parse(readFileSync('public/data/massing.json', 'utf8'));
+  assert.deepEqual([...ids].sort((a, b) => a - b), buildings.filter((b) => !b.hidden).map((b) => b.id));
+  // Bentang harus sama dengan data: menangkap salah satuan, sumbu tertukar, dan cermin (selatan = +Z).
+  const points = buildings.filter((b) => !b.hidden).flatMap((b) => b.ring);
+  const xs = points.map((p) => p[0]);
+  const zs = points.map((p) => -p[1]);
+  const limit = (list, pick) => list.reduce((a, b) => pick(a, b));
+  const expected = [limit(xs, Math.min), limit(xs, Math.max), limit(zs, Math.min), limit(zs, Math.max)];
+  [min[0], max[0], min[2], max[2]].forEach((v, i) => {
+    assert.ok(Math.abs(v - expected[i]) < 0.5, `bentang ${i}: ${v} != ${expected[i]}`);
+  });
+  assert.ok(max[1] < 100 && min[1] > -0.01, `tinggi ${min[1]}..${max[1]}`);
+});

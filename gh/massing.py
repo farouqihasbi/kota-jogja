@@ -7,25 +7,25 @@ import Rhino.Geometry as rg
 
 import objio
 
-TOLERANCE = 0.001
-
 
 def extrude(ring, height):
-    points = [rg.Point3d(x, y, 0) for x, y in ring]
-    points.append(points[0])
-    curve = rg.PolylineCurve(points)
-    wall = rg.Surface.CreateExtrusion(curve, rg.Vector3d(0, 0, height))
-    if wall is None:
+    """Dinding satu quad per sisi + atap ditriangulasi. ring berlawanan jarum jam, tanpa lantai.
+
+    Mesher Brep tidak dipakai: ia membelah dinding dan atap sehingga GLB empat kali lebih besar.
+    """
+    outline = rg.Polyline([rg.Point3d(x, y, height) for x, y in ring + ring[:1]])
+    mesh = rg.Mesh.CreateFromClosedPolyline(outline)
+    if mesh is None or not mesh.Faces.Count:
         return None
-    solid = wall.ToBrep().CapPlanarHoles(TOLERANCE)
-    if solid is None or not solid.IsSolid:
-        return None
-    if solid.SolidOrientation == rg.BrepSolidOrientation.Inward:
-        solid.Flip()
-    mesh = rg.Mesh()
-    for part in rg.Mesh.CreateFromBrep(solid, rg.MeshingParameters.Minimal) or []:
-        mesh.Append(part)
-    return mesh if mesh.Faces.Count else None
+    mesh.FaceNormals.ComputeFaceNormals()
+    if mesh.FaceNormals[0].Z < 0:
+        mesh.Flip(True, True, True)
+    for (x1, y1), (x2, y2) in zip(ring, ring[1:] + ring[:1]):
+        base = mesh.Vertices.Count
+        for x, y, z in ((x1, y1, 0), (x2, y2, 0), (x2, y2, height), (x1, y1, height)):
+            mesh.Vertices.Add(x, y, z)
+        mesh.Faces.AddFace(base, base + 1, base + 2, base + 3)
+    return mesh
 
 
 def ribbon(path, width):
