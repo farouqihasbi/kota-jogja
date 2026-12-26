@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { project } from '../tools/geo.mjs';
 import { NEAR, buildGrid } from './collision.js';
 import { label, nearest } from './info.js';
+import { createSharpness } from './sharpness.js';
 import { createLight } from './light.js';
 import { arrived, arrowAngle, distance, fare, nextDestination } from './orders.js';
 import { createPlayer } from './player.js';
@@ -135,26 +136,14 @@ async function start() {
   // Browser menolak mengunci ulang sesaat setelah Esc; klik kedua akan berhasil.
   for (const [mode, button] of Object.entries(buttons)) button.addEventListener('click', () => player.start(mode));
 
-  // Laptop yang kewalahan menurunkan ketajaman sedikit demi sedikit, bukan jadi patah-patah.
-  let frames = 0;
-  let elapsed = 0;
-  function keepSmooth(dt) {
-    if (dt > 0.2) return; // tab baru kembali atau baru dimuat
-    frames += 1;
-    elapsed += dt;
-    if (elapsed < 1) return;
-    const ratio = renderer.getPixelRatio();
-    if (frames / elapsed < 40 && ratio > 0.75) renderer.setPixelRatio(Math.max(0.75, ratio - 0.25));
-    frames = 0;
-    elapsed = 0;
-  }
-
+  const sharpness = createSharpness(renderer.getPixelRatio());
   const timer = new THREE.Timer();
   renderer.setAnimationLoop((time) => {
     timer.update(time);
     const dt = timer.getDelta();
-    keepSmooth(dt);
     if (player.playing) {
+      const ratio = sharpness(dt);
+      if (ratio !== renderer.getPixelRatio()) renderer.setPixelRatio(ratio);
       player.update(dt);
       if (player.mode === 'becak') updateOrder(dt);
     }

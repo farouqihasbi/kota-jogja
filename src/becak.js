@@ -8,6 +8,7 @@ const FRICTION = 0.6;
 const BRAKE = 5;
 const REVERSE = 1; // m/s² sampai 1 m/s
 const TURN_RADIUS = 3;
+const NUDGE = 0.5; // m/s; tembok menolkan laju, jadi tanpa ini becak tak bisa berputar keluar dari gang
 
 // Satu langkah becak di peta. heading: 0 = utara, positif searah jarum jam.
 export function drive({ x, y, heading, speed }, { pedal, steer }, dt, grid) {
@@ -17,7 +18,8 @@ export function drive({ x, y, heading, speed }, { pedal, steer }, dt, grid) {
   else if (pedal < 0) v = v > 0 ? Math.max(0, v - BRAKE * step) : Math.max(-REVERSE, v - REVERSE * step);
   else v = Math.sign(v) * Math.max(0, Math.abs(v) - FRICTION * step);
 
-  const angle = heading + (steer * v * step) / TURN_RADIUS;
+  const roll = pedal ? Math.sign(v) * Math.max(Math.abs(v), NUDGE) : v;
+  const angle = heading + (steer * roll * step) / TURN_RADIUS;
   const [nx, ny] = move(grid, [x, y], [Math.sin(angle) * v * step, Math.cos(angle) * v * step], BECAK_RADIUS);
   // Hanya tabrakan yang cukup frontal memotong laju; memotong tiap serempetan membuat laju bergantung pada fps.
   const travelled = Math.hypot(nx - x, ny - y) / (Math.abs(v) * step || 1);

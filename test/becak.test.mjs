@@ -37,6 +37,14 @@ test('menabrak lurus: berhenti, lalu bisa mundur', () => {
   assert.ok(run(stopped, brake, 3, wall).y < stopped.y - 1);
 });
 
+test('melintang di gang 2 m: bisa berputar keluar, di 60 maupun 144 fps', () => {
+  const alley = buildGrid([[[-3, -50], [-1, -50], [-1, 50], [-3, 50]], [[1, -50], [3, -50], [3, 50], [1, 50]]]);
+  for (const fps of [60, 144]) {
+    const out = run({ ...rest, heading: Math.PI / 2 - 0.2 }, { pedal: 1, steer: -1 }, 15, alley, fps);
+    assert.ok(Math.hypot(out.x, out.y) > 2, `${fps} fps: ${JSON.stringify(out)}`);
+  }
+});
+
 test('terjepit di pojok: bisa mundur keluar', () => {
   const corner = buildGrid([
     [[-20, 10], [20, 10], [20, 20], [-20, 20]],
