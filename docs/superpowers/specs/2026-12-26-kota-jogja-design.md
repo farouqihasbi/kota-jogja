@@ -1,6 +1,6 @@
 # Kota Jogja yang dikenali: rancangan
 
-Status: **menunggu persetujuan**. Arah besarnya disetujui 26 Desember 2026.
+Status: disetujui 26 Desember 2026.
 Bahan: [riset koridor](../../riset/2026-12-26-koridor-tugu-keraton.md).
 
 ## Maksud
