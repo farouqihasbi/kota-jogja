@@ -122,11 +122,15 @@ Margo Utomo, Malioboro, dan Margo Mulyo satu arah menurut OSM, umumnya dua lajur
 
 ## Yang sudah salah di gim sekarang
 
+Daftar ini ditulis sebelum potongan Ketandan–Ngejaman dirinci. Di potongan itu warna, pohon, dan lantai sudah diperbaiki.
+
 - Tugu berwarna abu-abu dengan satu panel emas. Seharusnya putih dengan hiasan emas dan pagar hijau.
 - Semua bangunan berwarna bata polos. Aslinya kebanyakan putih, krem, dan papan nama berwarna.
 - Ruas tanpa pohon sama sekali; aslinya teduh hampir di seluruh Malioboro.
 - Alun-alun, Simpang Tugu, dan Titik Nol tampil polos. Aslinya pasir dan batu.
 - Judul cerita "Malioboro Mall" memakai nama lama; papan sekarang berbunyi Plaza Malioboro.
+- **Muka Pasar Beringharjo tidak ada di OSM**, baik sebagai way maupun relasi. Tapaknya sekarang dibuat tangan di `src/icons.json`; ukurannya perkiraan.
+- **Gedung BNI hanya ada sebagai relasi** (6264058), dan gim hanya membaca way. Perlu dibuat tangan juga di tahap Titik Nol.
 
 ## Yang belum terjawab
 

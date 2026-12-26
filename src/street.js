@@ -1,6 +1,6 @@
 import {
-  AdditiveBlending, BufferAttribute, BufferGeometry, CircleGeometry, Color, Group, InstancedMesh, Matrix4, Mesh,
-  MeshBasicMaterial, MeshStandardMaterial, Quaternion, Shape, ShapeGeometry, Vector2, Vector3,
+  AdditiveBlending, BufferAttribute, BufferGeometry, CircleGeometry, Color, Group, InstancedMesh, DoubleSide, Matrix4, Mesh,
+  MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, Quaternion, Shape, ShapeGeometry, Vector2, Vector3,
 } from 'three';
 import { ASPHALT, SIGNS, STONE, asphalt, leaves, pool, signAtlas, stone } from './patterns.js';
 
@@ -26,7 +26,8 @@ function plant(template, places, vary) {
         );
         mesh.setMatrixAt(i, place.multiply(local));
       });
-      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.castShadow = true;
+      mesh.receiveShadow = !part.material.isMeshLambertMaterial;
       meshes.push(mesh);
     }
   });
@@ -93,6 +94,26 @@ function lightByShop(material, share) {
   material.customProgramCacheKey = () => `toko-${share}`;
 }
 
+// Noda tembok dan alur genteng dihitung dari letak titik di kota, jadi tidak perlu gambar atau koordinat tekstur.
+function weather(material) {
+  const tiles = material.name === 'genteng';
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vPlace;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlace = (modelMatrix * vec4(position, 1.0)).xyz;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vPlace;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float stain = 0.5 + 0.25 * sin(vPlace.x * 1.3 + 1.7 * sin(vPlace.y * 2.1)) + 0.25 * sin(vPlace.z * 1.1 + vPlace.y * 0.6 + 2.0 * sin(vPlace.x * 0.7));
+        diffuseColor.rgb *= 1.0 - 0.16 * stain - 0.25 * (1.0 - smoothstep(0.0, 1.3, vPlace.y));
+        ${tiles ? `float row = vPlace.y / 0.1;
+        diffuseColor.rgb *= 1.0 - 0.45 * (1.0 - clamp(1.5 * fwidth(row), 0.0, 1.0)) * smoothstep(0.55, 1.0, fract(row));` : ''}`);
+  };
+  material.customProgramCacheKey = () => (tiles ? 'genteng' : 'tembok');
+}
+
+const WALLS = ['putih', 'krem', 'gading', 'pupus', 'langit', 'abu', 'ungu', 'genteng', 'dinding', 'atap'];
+
 function texturedRoads(city) {
   const surface = asphalt();
   city.traverse((part) => {
@@ -114,12 +135,18 @@ export function createStreet({ props, becak, shops, city }, street) {
     root.traverse(({ material }) => { if (material?.name === name) found = material; });
     return found;
   };
-  Object.assign(named(props, 'daun'), { map: leaves(), alphaTest: 0.4 });
+  // Lembar daun saling menutupi berlapis-lapis, jadi tiap pikselnya harus murah.
+  const leaf = new MeshLambertMaterial({ color: 0xc4c6a2, map: leaves(), alphaTest: 0.4, side: DoubleSide });
+  props.traverse((part) => { if (part.material?.name === 'daun') part.material = leaf; });
   glow.push([named(props, 'cahaya'), 4], [named(shops, 'etalase'), 1.3], [named(shops, 'kaca'), 0.8]);
   for (const [material] of glow) material.emissive.copy(LAMP);
   lightByShop(named(shops, 'etalase'), 0.8);
   lightByShop(named(shops, 'kaca'), 0.4);
   texturedRoads(city);
+  for (const root of [shops, city]) for (const name of WALLS) {
+    const material = named(root, name);
+    if (material) weather(material);
+  }
 
   for (const [kind, places] of Object.entries(street.props)) {
     const template = kind === 'becak' ? becak : props.getObjectByName(kind);

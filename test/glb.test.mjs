@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 
 function readGlb(path) {
   const file = readFileSync(path);
@@ -164,4 +164,17 @@ test('props.glb: enam perabot ringan yang berdiri di titik nol', () => {
   for (const { material, attributes } of json.meshes.flatMap((mesh) => mesh.primitives)) {
     if (json.materials[material].name === 'daun') assert.ok('TEXCOORD_0' in attributes, 'daun tanpa koordinat tekstur');
   }
+});
+
+test('anggaran seluruh gim: unduhan di bawah 30 MB, adegan di bawah 900 ribu segitiga', () => {
+  const files = ['public/models', 'public/data'].flatMap((folder) => readdirSync(folder).map((name) => `${folder}/${name}`));
+  const bytes = files.reduce((sum, path) => sum + statSync(path).size, 0);
+  assert.ok(bytes < 30e6, `${bytes} byte`);
+
+  const all = (json) => json.nodes.filter((n) => n.mesh !== undefined && n.name !== 'pengayuh').reduce((sum, n) => sum + triangles(json, n.name), 0);
+  const { props } = JSON.parse(readFileSync('public/data/street.json', 'utf8'));
+  const [city, shops, landmarks, becak, items] = ['city', 'shops', 'landmarks', 'becak', 'props'].map((name) => readGlb(`public/models/${name}.glb`).json);
+  const furniture = Object.entries(props).reduce((sum, [kind, list]) => sum + list.length * (kind === 'becak' ? all(becak) : triangles(items, kind)), 0);
+  const total = all(city) + all(shops) + all(landmarks) + all(becak) + furniture;
+  assert.ok(total < 900e3, `${total} segitiga`);
 });

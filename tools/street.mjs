@@ -10,6 +10,7 @@ const PERIOD = 20;
 const PATTERN = [
   ['bak', 4.6, 3], ['bola', 4.4, 8], ['bola', 4.4, 9.5], ['bola', 4.4, 11], ['bola', 4.4, 12.5],
   ['lampu', 5.2, 7], ['pohon', 6, 3], ['pohon', 6, 11], ['bangku', 7.4, 5], ['bangku', 7.4, 9],
+  ['bangku', 10.6, 4], ['bangku', 10.6, 10], // hanya muat di trotoar timur yang lebar
 ];
 // Setengah ukuran [ke jalan, sepanjang jalan]; satu angka = jari-jari.
 const SIZE = { bak: [0.45, 3], bangku: [0.3, 0.8], papan: [0.1, 0.1], becak: [1.15, 0.5], bola: 0.28, lampu: 0.2, pohon: 0.3 };
