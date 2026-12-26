@@ -41,13 +41,17 @@ async function fetchJson(url) {
 }
 
 async function start() {
-  const [gltf, massing] = await Promise.all([
-    new GLTFLoader().loadAsync('models/city.glb'),
+  const loader = new GLTFLoader();
+  const [gltf, monuments, massing] = await Promise.all([
+    loader.loadAsync('models/city.glb'),
+    loader.loadAsync('models/landmarks.glb'),
     fetchJson('data/massing.json'),
   ]);
-  scene.add(gltf.scene);
+  scene.add(gltf.scene, monuments.scene);
+  // Tapak yang diganti model landmark tidak menghalangi, kecuali yang memang padat.
+  const solid = new Set(landmarks.flatMap((l) => l.solidWays ?? []));
   const grid = buildGrid([
-    ...massing.buildings.map((b) => b.ring),
+    ...massing.buildings.filter((b) => !b.hidden || solid.has(b.way)).map((b) => b.ring),
     ...landmarks.filter((l) => l.solidHalfSize > 0).map(square),
   ]);
   const button = $('play');
@@ -74,10 +78,11 @@ async function start() {
     if (player.dragMode) pointer.set((event.clientX / innerWidth) * 2 - 1, 1 - (event.clientY / innerHeight) * 2);
     else pointer.set(0, 0);
     raycaster.setFromCamera(pointer, camera);
-    const hit = raycaster.intersectObject(gltf.scene, true)[0];
+    const hit = raycaster.intersectObjects([gltf.scene, monuments.scene], true)[0];
     const ids = hit?.object.geometry.attributes._bid; // GLTFLoader mengecilkan nama atribut
     const building = ids && massing.buildings[Math.round(ids.getX(hit.face.a))];
-    $('info').textContent = building ? label(building) : '';
+    const landmark = hit && landmarks.find((l) => [hit.object.name, hit.object.parent.name].includes(l.key));
+    $('info').textContent = building ? label(building) : landmark?.name ?? '';
   });
 
   button.disabled = false;
@@ -100,7 +105,7 @@ async function start() {
     renderer.render(scene, camera);
   });
 
-  if (import.meta.env.DEV) window.__game = { THREE, scene, camera, renderer, player, massing, gltf };
+  if (import.meta.env.DEV) window.__game = { THREE, scene, camera, renderer, player, massing, gltf, monuments };
 }
 
 start().catch((error) => {

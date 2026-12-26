@@ -46,3 +46,32 @@ test('city.glb: ringan, ber-ID bangunan, dan seukuran koridor', () => {
   });
   assert.ok(max[1] < 100 && min[1] > -0.01, `tinggi ${min[1]}..${max[1]}`);
 });
+
+test('landmarks.glb: Tugu, stasiun, dan Pagelaran ada di tempatnya', () => {
+  const { json } = readGlb('public/models/landmarks.glb');
+  const boundsOf = (name) => {
+    const node = json.nodes.find((n) => n.name === name);
+    assert.ok(node, `node ${name}`);
+    const accessors = json.meshes[node.mesh].primitives.map((p) => json.accessors[p.attributes.POSITION]);
+    return {
+      min: [0, 1, 2].map((i) => Math.min(...accessors.map((a) => a.min[i]))),
+      max: [0, 1, 2].map((i) => Math.max(...accessors.map((a) => a.max[i]))),
+    };
+  };
+  const middle = (b, i) => (b.min[i] + b.max[i]) / 2;
+
+  const tugu = boundsOf('tugu');
+  assert.ok(tugu.max[1] > 14 && tugu.max[1] < 16, `tinggi Tugu ${tugu.max[1]}`);
+  assert.ok(Math.abs(middle(tugu, 0)) < 0.2 && Math.abs(middle(tugu, 2)) < 0.2);
+
+  const { buildings } = JSON.parse(readFileSync('public/data/massing.json', 'utf8'));
+  for (const [name, way] of [['stasiun', 292847500], ['pagelaran', 337341514]]) {
+    const building = buildings.find((b) => b.way === way);
+    assert.ok(building.hidden, `balok generik ${name} harus disembunyikan`);
+    const xs = building.ring.map((p) => p[0]);
+    const zs = building.ring.map((p) => -p[1]);
+    const bounds = boundsOf(name);
+    assert.ok(Math.abs(middle(bounds, 0) - (Math.min(...xs) + Math.max(...xs)) / 2) < 5, `${name} x`);
+    assert.ok(Math.abs(middle(bounds, 2) - (Math.min(...zs) + Math.max(...zs)) / 2) < 5, `${name} z`);
+  }
+});

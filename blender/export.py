@@ -18,7 +18,8 @@ def material(name, rgb):
     return mat
 
 
-def join(objects, name, mat):
+def join(objects, name, mat=None):
+    """Gabung jadi satu mesh. Tanpa mat, slot material tiap bagian dipertahankan."""
     bpy.ops.object.select_all(action='DESELECT')
     for obj in objects:
         obj.select_set(True)
@@ -26,9 +27,10 @@ def join(objects, name, mat):
     bpy.ops.object.join()
     joined = bpy.context.view_layer.objects.active
     joined.name = joined.data.name = name
-    joined.data.materials.clear()
-    joined.data.materials.append(mat)
-    joined.data.polygons.foreach_set('material_index', [0] * len(joined.data.polygons))
+    if mat:
+        joined.data.materials.clear()
+        joined.data.materials.append(mat)
+        joined.data.polygons.foreach_set('material_index', [0] * len(joined.data.polygons))
     joined.data.polygons.foreach_set('use_smooth', [False] * len(joined.data.polygons))
     return joined
 
@@ -67,4 +69,25 @@ def city():
     export(os.path.join(ROOT, 'public', 'models', 'city.glb'))
 
 
+COLOURS = {
+    'putih': (0.8, 0.78, 0.72), 'emas': (0.75, 0.45, 0.05), 'merah': (0.36, 0.05, 0.03),
+    'hijau': (0.02, 0.16, 0.1), 'kaca': (0.02, 0.03, 0.04), 'abu': (0.22, 0.21, 0.2),
+}
+
+
+def landmarks():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    materials = {name: material(name, rgb) for name, rgb in COLOURS.items()}
+    parts = {}
+    for obj in import_obj(os.path.join(ROOT, 'out', 'landmarks.obj')):
+        name, colour = obj.name.split('.')[0].split('-')
+        obj.data.materials.clear()
+        obj.data.materials.append(materials[colour])
+        parts.setdefault(name, []).append(obj)
+    for name, objects in parts.items():
+        join(objects, name)
+    export(os.path.join(ROOT, 'public', 'models', 'landmarks.glb'))
+
+
 city()
+landmarks()
