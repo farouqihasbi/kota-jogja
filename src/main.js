@@ -8,6 +8,7 @@ import { createLight } from './light.js';
 import { arrived, arrowAngle, distance, fare, nextDestination } from './orders.js';
 import { createPlayer } from './player.js';
 import { cityRings, dropPoint } from './world.js';
+import icons from './icons.json';
 import landmarkData from './landmarks.json';
 
 const $ = (id) => document.getElementById(id);
@@ -68,7 +69,7 @@ async function start() {
   }
   becakModel.scene.getObjectByName('pengayuh').visible = false; // pemainlah pengayuhnya
   const wheels = ['roda-kiri', 'roda-kanan', 'roda-belakang'].map((name) => becakModel.scene.getObjectByName(name));
-  const grid = buildGrid(cityRings(massing, landmarks));
+  const grid = buildGrid(cityRings(massing, landmarks, icons));
   const buttons = { becak: $('ride'), jalan: $('walk') };
   let story = null;
   let order = null; // { to, from: [x, y] }

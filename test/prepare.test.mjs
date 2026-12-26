@@ -19,3 +19,11 @@ test('assemble: id = indeks, tapak rusak dilewati, landmark disembunyikan, lebar
   assert.deepEqual(buildings.map((b) => [b.id, b.way, b.name, b.hidden]), [[0, 2, null, false], [1, 3, 'Bangsal', true]]);
   assert.deepEqual(roads.map((r) => [r.width, r.path.length]), [[12, 2], [4, 2]]);
 });
+
+test('assemble: bangunan yang disembunyikan ikon tidak menjadi toko', () => {
+  const at = (x, y) => ({ lat: -7.7829099 + y / 110574, lon: 110.3670713 + x / 110292 });
+  const ring = [at(-174, -1504), at(-164, -1504), at(-164, -1496), at(-174, -1496), at(-174, -1504)];
+  const element = { type: 'way', id: 9, tags: { building: 'yes' }, geometry: ring };
+  assert.ok(assemble([element], []).buildings[0].shop);
+  assert.equal('shop' in assemble([element], [{ excludeWays: [9] }]).buildings[0], false);
+});

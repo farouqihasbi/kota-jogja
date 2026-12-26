@@ -1,7 +1,7 @@
 import { project } from '../tools/geo.mjs';
 
 // Tapak padat. Yang diganti model landmark tidak menghalangi, kecuali yang memang padat.
-export function cityRings(massing, landmarks) {
+export function cityRings(massing, landmarks, icons = [], street = null) {
   const solid = new Set(landmarks.flatMap((l) => l.solidWays ?? []));
   return [
     ...massing.buildings.filter((b) => !b.hidden || solid.has(b.way)).map((b) => b.ring),
@@ -9,6 +9,8 @@ export function cityRings(massing, landmarks) {
       const [x, y] = project(lat, lon);
       return [[x - s, y - s], [x + s, y - s], [x + s, y + s], [x - s, y + s]];
     }),
+    ...icons.flatMap((icon) => icon.solidRings),
+    ...(street?.solid ?? []),
   ];
 }
 

@@ -1,0 +1,14 @@
+{
+  "signs": [
+    "Batik Kembang Senja", "Toko Rejeki Lestari", "Bakpia Mbok Semi", "Busana Lintang",
+    "Oleh-oleh Sekar Kidul", "Sepatu Langkah Jaya", "Jamu Godhong Ijo", "Kopi Pojok Sore",
+    "Kaos Lurik Muda", "Perak Sinar Kota", "Arloji Tepat Waktu", "Tas Anyam Pandan",
+    "Wedang Ronde Wetan", "Kain Truntum Asri", "Toko Buku Lontar Pagi", "Warung Gudeg Pawon Lor"
+  ],
+  "fromPhotos": {
+    "121643245": { "style": "indis", "wall": "krem", "accent": "merah", "floors": 2 },
+    "283720180": { "style": "pecinan", "wall": "putih", "accent": "merah", "floors": 2 },
+    "121643262": { "style": "indis", "wall": "putih", "accent": "hijau", "floors": 2 },
+    "610114019": { "style": "pecinan", "wall": "ungu", "accent": "hijau", "floors": 3 }
+  }
+}
