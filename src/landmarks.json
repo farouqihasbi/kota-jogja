@@ -45,10 +45,10 @@
   },
   {
     "key": "mall",
-    "name": "Malioboro Mall",
+    "name": "Plaza Malioboro",
     "lat": -7.79331,
     "lon": 110.365784,
-    "story": "Dibangun 1993, sering disebut mal pertama di Yogyakarta.",
+    "story": "Dibangun 1993, sering disebut mal pertama di Yogyakarta. Dulu bernama Malioboro Mall.",
     "excludeWays": [],
     "solidHalfSize": 0
   },

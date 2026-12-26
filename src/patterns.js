@@ -40,3 +40,77 @@ export const leaves = () => draw(256, (ctx, random) => {
     }
   }
 });
+
+export const STONE = 4.8; // m per ulangan: 8 keping batu 60 cm
+export const stone = () => draw(1024, (ctx, random) => {
+  for (let i = 0; i < 8; i += 1) {
+    for (let j = 0; j < 8; j += 1) {
+      const light = 33 + random() * 7;
+      ctx.fillStyle = `hsl(${205 + random() * 20} 4% ${light}%)`;
+      ctx.fillRect(i * 128, j * 128, 128, 128);
+      for (let k = 0; k < 260; k += 1) {
+        ctx.fillStyle = `hsl(210 4% ${light - 6 + random() * 12}% / 0.5)`;
+        ctx.fillRect(i * 128 + random() * 126, j * 128 + random() * 126, 2, 2);
+      }
+      ctx.strokeStyle = 'hsl(210 5% 22%)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(i * 128, j * 128, 128, 128);
+    }
+  }
+});
+
+export const ASPHALT = 6; // m per ulangan
+export const asphalt = () => draw(512, (ctx, random) => {
+  ctx.fillStyle = 'hsl(220 3% 60%)';
+  ctx.fillRect(0, 0, 512, 512);
+  for (let k = 0; k < 26000; k += 1) {
+    ctx.fillStyle = `hsl(220 3% ${45 + random() * 32}% / 0.6)`;
+    ctx.fillRect(random() * 512, random() * 512, 1.6, 1.6);
+  }
+});
+
+// Cahaya lampu yang jatuh di tanah.
+export const pool = () => draw(128, (ctx) => {
+  const glow = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  glow.addColorStop(0, 'rgb(255 255 255 / 1)');
+  glow.addColorStop(0.35, 'rgb(255 255 255 / 0.45)');
+  glow.addColorStop(1, 'rgb(255 255 255 / 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 128, 128);
+});
+
+// Menyusun papan nama berbaris di satu gambar; tinggi tiap papan sama, lebarnya mengikuti ukuran aslinya.
+export function shelves(signs, size, height) {
+  const gap = 4; // supaya warna tetangga tidak merembes saat gambar diperkecil
+  let [x, y] = [0, 0];
+  return signs.map((sign) => {
+    const w = Math.round((sign.width / sign.height) * height);
+    if (x + w > size) [x, y] = [0, y + height + gap];
+    const cell = { x, y, w, h: height };
+    x += w + gap;
+    return cell;
+  });
+}
+
+export const SIGNS = 2048;
+export function signAtlas(signs) {
+  const cells = shelves(signs, SIGNS, 72);
+  const texture = draw(SIGNS, (ctx) => {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    signs.forEach(({ text, colour }, i) => {
+      const { x, y, w, h } = cells[i];
+      ctx.fillStyle = colour;
+      ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
+      ctx.fillStyle = '#f3e7c8';
+      const words = text.split(' ');
+      const half = Math.ceil(words.length / 2);
+      const lines = w < h * 4 && words.length > 1 && !/[←→]/.test(text) ? [words.slice(0, half).join(' '), words.slice(half).join(' ')] : [text];
+      lines.forEach((line, k) => {
+        ctx.font = `bold ${(h * 0.62) / lines.length}px Georgia, "Times New Roman", serif`;
+        ctx.fillText(line, x + w / 2, y + (h * (k + 0.55)) / lines.length, w * 0.92);
+      });
+    });
+  });
+  return { texture, cells };
+}

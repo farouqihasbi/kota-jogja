@@ -22,8 +22,12 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, NEAR, 6000);
 const light = createLight(renderer, scene);
 
+let decor = null; // terisi setelah model dimuat
+let night = 0;
+
 function setHour(hour) {
-  light.setHour(hour, camera.position);
+  night = light.setHour(hour, camera.position);
+  decor?.setNight(night);
   $('hour-label').textContent = `${String(Math.floor(hour)).padStart(2, '0')}.${hour % 1 ? '30' : '00'}`;
 }
 
@@ -64,7 +68,8 @@ async function start() {
     fetchJson('data/massing.json'),
     fetchJson('data/street.json'),
   ]);
-  const decor = createStreet(props.scene, becakModel.scene, street);
+  decor = createStreet({ props: props.scene, becak: becakModel.scene, shops: shops.scene, city: gltf.scene }, street);
+  decor.setNight(night);
   scene.add(gltf.scene, shops.scene, monuments.scene, becakModel.scene, decor.group);
   for (const model of [gltf.scene, shops.scene, monuments.scene, becakModel.scene]) {
     model.traverse((part) => {

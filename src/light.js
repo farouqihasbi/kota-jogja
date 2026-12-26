@@ -44,14 +44,14 @@ export function createLight(renderer, scene) {
   }
 
   function setHour(hour, position) {
-    const { elevation, intensity } = sunFor(hour);
+    const { elevation, intensity, night } = sunFor(hour);
     const height = Math.sin(THREE.MathUtils.degToRad(elevation));
     direction.set(Math.cos((Math.PI * (hour - 6)) / 12), height, 0.3).normalize(); // timur ke barat, condong ke selatan
     sun.color.lerpColors(SUN_LOW, SUN_HIGH, intensity);
     sun.intensity = 7 * intensity;
     sun.castShadow = intensity > 0;
     fill.intensity = 2.6 - 1.7 * intensity; // malam tetap cukup terang untuk jalan
-    const night = height < -0.05;
+    const dark = height < -0.05;
     if (intensity < 0.3) scene.fog.color.lerpColors(NIGHT, DUSK, intensity / 0.3);
     else scene.fog.color.lerpColors(DUSK, DAY, (intensity - 0.3) / 0.7);
 
@@ -61,11 +61,12 @@ export function createLight(renderer, scene) {
     environment?.dispose();
     environment = pmrem.fromScene(studio);
     scene.environment = environment.texture;
-    scene.environmentIntensity = night ? 0 : 0.4 - 0.25 * intensity;
+    scene.environmentIntensity = dark ? 0 : 0.4 - 0.25 * intensity;
     uniforms.showSunDisc.value = true;
     dish.update(renderer, studio);
-    scene.background = night ? NIGHT : dome.texture;
+    scene.background = dark ? NIGHT : dome.texture;
     follow(position);
+    return night;
   }
 
   return { setHour, follow, sun, fill };

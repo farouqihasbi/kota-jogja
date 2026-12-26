@@ -52,7 +52,7 @@ def gapura():
         gold += pipe(rg.Curve.CreateInterpolatedCurve(turns, 3), 0.1)  # naga melilit tiang
         gold.append(rg.Sphere(point(-0.42, y, 5.25), 0.24).ToBrep())
         red.append(box(-0.16, 0.16, side * 1.45 - 0.13, side * 1.45 + 0.13, 4.9, 7.3))
-        green += curved_roof(y - 1.25, y + 1.25, 1.0, 6.0, 6.8, 0.35)
+        green += curved_roof(*sorted((side * 1.55, side * 3.5)), 1.0, 6.0, 6.8, 0.35)
     for z0, z1, reach in ((4.6, 5.0, 2.3), (5.45, 5.85, 2.3), (7.05, 7.3, 1.6)):
         red.append(box(-0.17, 0.17, -reach, reach, z0, z1))
         gold.append(box(-0.19, 0.19, -reach + 0.35, reach - 0.35, z0 + 0.12, z1 - 0.12))
@@ -108,10 +108,10 @@ def beringharjo():
             for v in (-0.4, -0.13, 0.13, 0.4):
                 white.append(box(0.93, 0.97, y + v - 0.035, y + v + 0.035, 5.7, 9.1))
     white.append(box(5, 5.4, -2.6, 2.6, 4.6, 8.6))
-    black.append(box(-0.2, 0, -2.5, 2.5, 6.5, 8.3))  # papan nama; tulisannya dibuat di gim
-    black += pipe(rg.Arc(point(-0.1, -0.9, 8.3), point(-0.1, 0, 8.75), point(-0.1, 0.9, 8.3)).ToNurbsCurve(), 0.07)
+    black.append(box(-0.2, 0, -2.5, 2.5, 7.3, 9.1))  # papan nama; tulisannya dibuat di gim
+    black += pipe(rg.Arc(point(-0.1, -0.9, 9.1), point(-0.1, 0, 9.55), point(-0.1, 0.9, 9.1)).ToNurbsCurve(), 0.07)
     for y in (-2.2, 2.2):
-        black.append(box(-0.1, 0.6, y - 0.05, y + 0.05, 5.2, 6.5))
+        black.append(box(-0.1, 0.6, y - 0.05, y + 0.05, 5.2, 7.3))
     # Sayap kios: bukaan gelap, tiang, dan kain peneduh yang melendut.
     for side in (-1, 1):
         a, b = sorted((side * 10, side * 39))

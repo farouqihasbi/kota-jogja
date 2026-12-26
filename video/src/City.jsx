@@ -20,15 +20,15 @@ async function build(canvas, width, height) {
   const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 6000);
   const light = createLight(renderer, scene);
   const loader = new GLTFLoader();
-  const [city, landmarks, becak] = (await Promise.all(['city', 'landmarks', 'becak']
+  const [city, shops, landmarks, becak] = (await Promise.all(['city', 'shops', 'landmarks', 'becak']
     .map((name) => loader.loadAsync(staticFile(`models/${name}.glb`))))).map((gltf) => gltf.scene);
-  for (const model of [city, landmarks, becak]) {
+  for (const model of [city, shops, landmarks, becak]) {
     model.traverse((part) => {
       part.receiveShadow = true;
       part.castShadow = !['roads', 'ground'].includes(part.name);
     });
   }
-  scene.add(city, landmarks, becak);
+  scene.add(city, shops, landmarks, becak);
   const wheels = ['roda-kiri', 'roda-kanan', 'roda-belakang'].map((name) => becak.getObjectByName(name));
   let hour = null;
 
