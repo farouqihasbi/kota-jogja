@@ -99,24 +99,36 @@ test('landmarks.glb: Tugu, stasiun, dan Pagelaran ada di tempatnya', () => {
     const zs = building.ring.map((p) => -p[1]);
     const bounds = boundsOf(json, name);
     assert.ok(Math.abs(middle(bounds, 0) - (Math.min(...xs) + Math.max(...xs)) / 2) < 5, `${name} x`);
-    assert.ok(Math.abs(middle(bounds, 2) - (Math.min(...zs) + Math.max(...zs)) / 2) < 5, `${name} z`);
+    // Pagelaran memanjang ke selatan sampai bangsal terbuka di depan Siti Hinggil.
+    if (name === 'pagelaran') assert.ok(Math.abs(bounds.min[2] - Math.min(...zs)) < 6, `muka ${name} ${bounds.min[2]}`);
+    else assert.ok(Math.abs(middle(bounds, 2) - (Math.min(...zs) + Math.max(...zs)) / 2) < 5, `${name} z`);
   }
 });
 
-test('landmarks.glb: empat ikon Ketandan-Ngejaman setinggi dan setempat aslinya', () => {
+test('landmarks.glb: semua ikon ada, setinggi foto, dan di tempatnya', () => {
   const { file, json } = readGlb('public/models/landmarks.glb');
-  assert.ok(file.length < 4e6, `${file.length} byte`);
-  const heights = { 'gapura-ketandan': [8, 9], beringharjo: [10, 12], 'teras-malioboro': [15, 18], ngejaman: [3.3, 3.9] };
-  for (const { key, solidRings } of JSON.parse(readFileSync('src/icons.json', 'utf8'))) {
+  assert.ok(file.length < 7e6, `${file.length} byte`);
+  const total = json.nodes.filter((n) => n.mesh !== undefined).reduce((sum, n) => sum + triangles(json, n.name), 0);
+  assert.ok(total < 160e3, `${total} segitiga`);
+  const heights = {
+    'gapura-ketandan': [8, 9], beringharjo: [10, 12], 'teras-malioboro': [15, 18], ngejaman: [3.3, 3.9],
+    vredeburg: [7, 21], 'gedung-agung': [12, 15], bni: [18, 21], 'bank-indonesia': [17, 21], 'kantor-pos': [12, 15],
+    monumen: [8, 11], pangurakan: [5, 7], 'masjid-gedhe': [16, 20], 'siti-hinggil': [10, 14],
+  };
+  const icons = JSON.parse(readFileSync('src/icons.json', 'utf8'));
+  assert.deepEqual(icons.map((i) => i.key), Object.keys(heights));
+  for (const { key, solidRings } of icons) {
     const bounds = boundsOf(json, key);
     const [low, high] = heights[key];
     assert.ok(bounds.max[1] >= low && bounds.max[1] <= high, `tinggi ${key} ${bounds.max[1]}`);
     const points = solidRings.flat();
     for (const [axis, values] of [[0, points.map((p) => p[0])], [2, points.map((p) => -p[1])]]) {
-      const centre = (Math.min(...values) + Math.max(...values)) / 2;
-      assert.ok(Math.abs(middle(bounds, axis) - centre) < 3, `${key}: ${middle(bounds, axis)} != ${centre}`);
+      const [least, most] = [Math.min(...values), Math.max(...values)];
+      if (key === 'vredeburg') assert.ok(bounds.min[axis] > least - 3, `${key} keluar dari tembok`); // atap di dalam benteng ikut
+      else assert.ok(Math.abs(middle(bounds, axis) - (least + most) / 2) < 3, `${key}: ${middle(bounds, axis)} != ${(least + most) / 2}`);
     }
   }
+  assert.ok(boundsOf(json, 'pagelaran').max[1] > 12 && boundsOf(json, 'pagelaran').max[1] < 15);
 });
 
 test('becak.glb: ukuran Perda DIY 5/2016, menghadap -Z, roda berputar di porosnya', () => {
@@ -152,14 +164,14 @@ test('becak.glb: ukuran Perda DIY 5/2016, menghadap -Z, roda berputar di porosny
   assert.ok(Math.abs(total.min[2] + total.max[2]) < 0.1, 'titik nol harus di tengah becak');
 });
 
-test('props.glb: enam perabot ringan yang berdiri di titik nol', () => {
+test('props.glb: delapan perabot ringan yang berdiri di titik nol', () => {
   const { file, json } = readGlb('public/models/props.glb');
   assert.ok(file.length < 1.5e6, `${file.length} byte`);
-  for (const [name, most] of [['lampu', 900], ['bangku', 450], ['bola', 100], ['bak', 900], ['pohon', 1100], ['papan', 200]]) {
+  for (const [name, most] of [['lampu', 900], ['bangku', 450], ['bola', 100], ['bak', 900], ['pohon', 1100], ['papan', 200], ['beringin', 2500], ['pagar', 200]]) {
     const bounds = boundsOf(json, name);
     assert.ok(triangles(json, name) <= most, `${name}: ${triangles(json, name)} segitiga`);
     assert.ok(Math.abs(bounds.min[1]) < 0.1, `${name} tidak menapak: ${bounds.min[1]}`);
-    if (name !== 'pohon') assert.ok(Math.abs(middle(bounds, 0)) < 0.1, `${name} tidak di tengah`);
+    if (!['pohon', 'beringin', 'pagar'].includes(name)) assert.ok(Math.abs(middle(bounds, 0)) < 0.1, `${name} tidak di tengah`);
   }
   for (const { material, attributes } of json.meshes.flatMap((mesh) => mesh.primitives)) {
     if (json.materials[material].name === 'daun') assert.ok('TEXCOORD_0' in attributes, 'daun tanpa koordinat tekstur');

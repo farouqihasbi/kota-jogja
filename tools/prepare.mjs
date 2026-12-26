@@ -7,7 +7,7 @@ import { separateSigns, shopOf } from './shops.mjs';
 const ROAD_WIDTH = { primary: 12, secondary: 10, tertiary: 8, residential: 5, footway: 2, path: 2 };
 const ON_FOOT = ['footway', 'path', 'pedestrian', 'steps'];
 // Di potongan yang dirinci, trotoar dibentuk street.json.
-const detailed = ([x, y]) => y < RANGE.north && y > -2470 && Math.abs(x - axisX(y)) < (y > CIVIC ? 24 : 110);
+const detailed = ([x, y]) => y < RANGE.north && y > -2470 && Math.abs(x - axisX(y)) < (y > CIVIC ? 24 : 160);
 const SQUARE = 120382997; // pagar Alun-alun Utara
 
 // Bagian garis di luar potongan, dipotong tepat di batasnya.
@@ -57,7 +57,9 @@ export function assemble(elements, places) {
       if (MAIN.includes(way)) roads.push({ width: 7, path, main: true });
       else {
         const width = ROAD_WIDTH[tags.highway] ?? 4;
-        for (const run of ON_FOOT.includes(tags.highway) ? outside(path) : [path]) roads.push({ width, path: run });
+        // Di selatan, jalan servis melintasi plaza batu dan halaman, jadi ikut dibuang.
+        const paved = ON_FOOT.includes(tags.highway) || (tags.highway === 'service' && path[0][1] < CIVIC);
+        for (const run of paved ? outside(path) : [path]) roads.push({ width, path: run });
       }
     }
   }

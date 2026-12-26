@@ -98,7 +98,7 @@ def ground_floor(shape, shop, awning, bays):
 
 # Jendela per gaya: bagian lebar petak, tinggi ambang bawah, jarak ke plafon.
 WINDOWS = {'pecinan': (0.36, 1.15, 0.45), 'indis': (0.42, 1.1, 0.3),
-           'modern': (0.86, 1.2, 0.6), 'besar': (0.62, 1.2, 0.6)}
+           'limasan': (0.42, 1.0, 0.4), 'modern': (0.86, 1.2, 0.6), 'besar': (0.62, 1.2, 0.6)}
 
 
 def upper_floor(shape, shop, bays, z0, z1):
@@ -156,10 +156,10 @@ def gable(shape, colour, z, depth):
             shape.add('genteng', (u0,) + a, (u1,) + a, (u1,) + b, (u0,) + b)
 
 
-def stepped(shape, colour, z, depth):
-    """Tembok muka bertangga dengan atap limasan di belakangnya."""
+def hipped(shape, colour, z, depth, steps=()):
+    """Atap limasan, dengan tembok muka bertangga di depannya bila steps terisi."""
     length, span = shape.length, min(depth, 14.0) - 0.5
-    for share, z0, z1 in ((1.0, 0, 0.5), (0.66, 0.5, 1.0), (0.33, 1.0, 1.5)):
+    for share, z0, z1 in steps:
         u0, u1 = length * (1 - share) / 2, length * (1 + share) / 2
         shape.box(colour, u0, u1, -0.3, 0, z + z0, z + z1)
         shape.wall(colour, u0, u1, z + z0, z + z1, -0.3)
@@ -173,6 +173,9 @@ def stepped(shape, colour, z, depth):
         j = (i + 1) % 4
         points = [corners[i], corners[j], peaks[j]] + ([] if peaks[i] == peaks[j] else [peaks[i]])
         shape.add('genteng', *points)
+
+
+STEPS = ((1.0, 0, 0.5), (0.66, 0.5, 1.0), (0.33, 1.0, 1.5))  # bagian lebar, tinggi bawah, tinggi atas
 
 
 def build(building, awning=1.2, bay=3.0):
@@ -189,7 +192,7 @@ def build(building, awning=1.2, bay=3.0):
     depth = -min(d for _, d in corners)
     area = abs(sum(a[0] * b[1] - a[1] * b[0] for a, b in sides)) / 2
     boxy = area > 0.9 * shape.length * depth and max(d for _, d in corners) < 0.5
-    pitched = boxy and shop['style'] in ('pecinan', 'indis')
+    pitched = boxy and shop['style'] in ('pecinan', 'indis', 'limasan')
     parapet = 0 if pitched else 0.9
 
     for index, (a, b) in enumerate(sides):
@@ -212,7 +215,10 @@ def build(building, awning=1.2, bay=3.0):
     cap(shape, 'abu' if not pitched else 'genteng', ring, height)
     if pitched:
         shape.frame(*sides[main])
-        (gable if shop['style'] == 'pecinan' else stepped)(shape, shop['wall'], height, depth)
+        if shop['style'] == 'pecinan':
+            gable(shape, shop['wall'], height, depth)
+        else:
+            hipped(shape, shop['wall'], height, depth, STEPS if shop['style'] == 'indis' else ())
     return shape.meshes
 
 

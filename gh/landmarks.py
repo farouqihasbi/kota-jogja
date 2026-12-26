@@ -116,38 +116,6 @@ def stasiun(x0, x1, y0, y1):
     return {'putih': white, 'abu': grey, 'kaca': dark, 'merah': red}
 
 
-def pagelaran(x0, x1, y0, y1):
-    """Pendopo terbuka: tiang hijau, atap merah bertingkat, gerbang putih menghadap utara."""
-    mid = (x0 + x1) / 2.0
-    floor = [box(x0, x1, y0, y1, 0, 0.25)]
-    green = [box(x0, x1, y0, y1, 5.0, 5.15)]
-    columns_x = int(round((x1 - x0 - 2) / 7.0))
-    columns_y = int(round((y1 - y0 - 2) / 7.0))
-    for i in range(columns_x + 1):
-        for j in range(columns_y + 1):
-            green.append(cylinder(x0 + 1 + i * (x1 - x0 - 2) / columns_x,
-                                  y0 + 1 + j * (y1 - y0 - 2) / columns_y, 0.25, 5.0, 0.18))
-    white = [box(x0, x1, y0, y0 + 0.3, 5.15, 5.7), box(x0, x1, y1 - 0.3, y1, 5.15, 5.7),
-             box(x0, x0 + 0.3, y0, y1, 5.15, 5.7), box(x1 - 0.3, x1, y0, y1, 5.15, 5.7),
-             box(x0 + 7, x1 - 7, y0 + 7, y1 - 7, 7.4, 8.0)]
-    red = hip_roof(x0 - 1, x1 + 1, y0 - 1, y1 + 1, 5.7, 7.4, 8, 8)
-    red += hip_roof(x0 + 6, x1 - 6, y0 + 6, y1 - 6, 8.0, 12.0, 9, (y1 - y0 - 12) / 2.0)
-
-    front = y1 + 1.5
-    for offset in (-7.0, -5.2, 5.2, 7.0):
-        green.append(cylinder(mid + offset, front, 0, 0.8, 0.65))
-        white.append(cylinder(mid + offset, front, 0.8, 5.5, 0.45))
-    white.append(box(mid - 8, mid + 8, front - 0.7, front + 0.7, 5.5, 6.8))
-    white.append(face((mid - 6, front, 6.8), (mid + 6, front, 6.8), (mid, front, 10.8)))
-    green.append(box(mid - 8, mid + 8, front + 0.7, front + 0.8, 5.5, 5.8))
-    for side in (-1, 1):  # lis hijau mengikuti kemiringan gerbang
-        green.append(face((mid + side * 6.3, front + 0.1, 6.8), (mid + side * 5.6, front + 0.1, 6.8),
-                          (mid, front + 0.1, 10.5), (mid, front + 0.1, 11.0)))
-    disc = rg.Plane(point(mid, front + 0.05, 8.4), rg.Vector3d.YAxis)
-    gold = [rg.Cylinder(rg.Circle(disc, 0.8), 0.15).ToBrep(True, True)]
-    return {'abu': floor, 'hijau': green, 'putih': white, 'merah': red, 'emas': gold}
-
-
 def mesh_of(breps, quality=rg.MeshingParameters.FastRenderMesh):
     mesh = rg.Mesh()
     for brep in breps:
@@ -160,15 +128,17 @@ def mesh_of(breps, quality=rg.MeshingParameters.FastRenderMesh):
 
 
 def run(json_path, out_path, icons_path):
-    import icons  # di sini karena icons memakai pembantu di berkas ini
+    import icons, keraton, south  # di sini karena mereka memakai pembantu di berkas ini
     with io.open(json_path, encoding='utf-8') as handle:
         by_way = dict((b['way'], b) for b in json.load(handle)['buildings'])
     models = [('tugu', tugu(), None)]
-    for name, way, build in (('stasiun', 292847500, stasiun), ('pagelaran', 337341514, pagelaran)):
-        bounds, rotation = local_frame(by_way[way]['ring'])
-        models.append((name, build(*bounds), rotation))
+    bounds, rotation = local_frame(by_way[292847500]['ring'])
+    models.append(('stasiun', stasiun(*bounds), rotation))
     models = [entry + (rg.MeshingParameters.FastRenderMesh,) for entry in models]
-    models += [entry + (icons.quality(),) for entry in icons.models(icons_path)]
+    with io.open(icons_path, encoding='utf-8') as handle:
+        rings = dict((icon['key'], icon['solidRings']) for icon in json.load(handle))
+    shaped = icons.models(rings) + south.models(rings, by_way) + keraton.models(rings, by_way)
+    models += [entry + (icons.quality(),) for entry in shaped]
     items = []
     for name, parts, rotation, quality in models:
         for colour in sorted(parts):

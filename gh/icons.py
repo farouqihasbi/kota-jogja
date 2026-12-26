@@ -1,7 +1,5 @@
 # Ikon Ketandan-Ngejaman dari permukaan NURBS. Bentuk dibaca dari foto di docs/riset; ukuran perkiraan.
 # Tiap fungsi membentuk ikon di titik nol: y sepanjang jalan ke utara, x menjauhi jalan (timur).
-import io
-import json
 import math
 import random
 
@@ -212,11 +210,8 @@ def ngejaman():
     return {'batu': grey, 'putih': white, 'hitam': black, 'bata': floor}
 
 
-def models(path):
-    """(nama, warna -> Brep, transformasi) untuk setiap ikon di src/icons.json."""
-    with io.open(path, encoding='utf-8') as handle:
-        rings = dict((icon['key'], icon['solidRings']) for icon in json.load(handle))
-
+def models(rings):
+    """(nama, warna -> Brep, transformasi) untuk ikon Ketandan-Ngejaman; rings = solidRings per kunci."""
     def beside(origin, south, north):
         """Bingkai di origin dengan y mengikuti jalan dari south ke north."""
         turn = math.atan2(north[1] - south[1], north[0] - south[0]) - math.pi / 2

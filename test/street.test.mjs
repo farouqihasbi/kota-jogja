@@ -28,17 +28,19 @@ test('street.json sama dengan hasil skrip', () => assert.deepEqual(JSON.parse(JS
 
 test('jumlah perabot masuk akal', () => {
   const count = (kind) => street.props[kind].length;
-  assert.ok(count('pohon') >= 60 && count('pohon') <= 110, `${count('pohon')} pohon`);
-  assert.ok(count('lampu') >= 25 && count('lampu') <= 44, `${count('lampu')} lampu`);
+  assert.ok(count('pohon') >= 110 && count('pohon') <= 170, `${count('pohon')} pohon`);
+  assert.ok(count('lampu') >= 60 && count('lampu') <= 120, `${count('lampu')} lampu`);
   assert.equal(count('becak'), 3);
-  assert.equal(count('papan'), 2);
+  assert.equal(count('papan'), 3);
+  assert.ok(count('beringin') >= 8 && count('beringin') <= 20, `${count('beringin')} beringin`);
+  assert.ok(count('pagar') >= 300 && count('pagar') <= 700, `${count('pagar')} pagar`);
 });
 
 test('perabot tidak di dalam bangunan, tidak di jalan, dan tidak di titik turun', () => {
   const drops = landmarks.map(dropPoint);
   for (const { kind, x, y } of all) {
     assert.equal(blocked(bare, x, y, 0.3), false, `${kind} ${x},${y} menabrak bangunan`);
-    assert.ok(Math.abs(x - axisX(y)) > 3.8, `${kind} ${x},${y} di jalan`);
+    for (const { path, width } of massing.roads) assert.ok(lineDistance(path, x, y) > width / 2, `${kind} ${x},${y} di jalan`);
     for (const [dx, dy] of drops) assert.ok(Math.hypot(x - dx, y - dy) >= 4, `${kind} di titik turun`);
     const entrances = [at(14, -1751), at(12, -1607)];
     if (kind === 'pohon') for (const [ex, ey] of entrances) assert.ok(Math.abs(y - ey) > 9 || x < axisX(y), 'pohon menutupi ikon');
@@ -61,13 +63,17 @@ test('celah becak minimal 2,4 m, paling jauh tiap 20 m', () => {
 
 test('dari titik acak di trotoar becak selalu bisa kembali ke jalan', () => {
   const onRoad = (x, y) => Math.abs(x - axisX(y)) < 2;
-  let tried = 0;
+  let [tried, closed] = [0, 0];
   while (tried < 200) {
     const y = RANGE.south + random() * (RANGE.north - RANGE.south);
     const [x] = at((random() < 0.5 ? -1 : 1) * (3.5 + random() * 8), y);
     if (blocked(grid, x, y, BECAK_RADIUS)) continue;
     const route = findRoute(grid, [x, y], onRoad, 0.5, 1.05, 60);
-    if (!route) continue; // sela sempit di antara dua bangunan, bukan trotoar
+    if (!route) { // sela sempit di antara dua bangunan, bukan trotoar
+      closed += 1;
+      assert.ok(closed <= 20, `${closed} titik tanpa jalur, terakhir ${x.toFixed(1)},${y.toFixed(1)}`);
+      continue;
+    }
     tried += 1;
     const start = { x, y, heading: random() * 2 * Math.PI };
     const seconds = ride(grid, start, route, (s) => Math.abs(s.x - axisX(s.y)) < 3, 40, 1.5);
@@ -142,4 +148,38 @@ test('semua papan nama muat di satu gambar tanpa tumpang tindih', () => {
       assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y);
     }
   });
+});
+
+test('pagar alun-alun menahan becak, kecuali di empat gerbangnya', () => {
+  const ring = massing.square;
+  const gates = [];
+  ring.forEach(([ax, ay], i) => {
+    const [bx, by] = ring[(i + 1) % ring.length];
+    const length = Math.hypot(bx - ax, by - ay);
+    for (let s = 0; s < length; s += 0.5) {
+      const [x, y] = [ax + ((bx - ax) * s) / length, ay + ((by - ay) * s) / length];
+      if (!blocked(grid, x, y, BECAK_RADIUS) && !gates.some(([gx, gy]) => Math.hypot(gx - x, gy - y) < 10)) gates.push([x, y]);
+    }
+  });
+  assert.equal(gates.length, 4, JSON.stringify(gates));
+  // Lurus dari ujung Pangurakan ke depan Pagelaran, lewat di antara dua beringin.
+  const route = findRoute(grid, [-278, -2211], (x, y) => Math.hypot(x + 310, y + 2450) < 2, 1, 1.2, 60);
+  assert.ok(route, 'lapangan tidak bisa diseberangi');
+});
+
+test('cincin tanah tidak menyilang dirinya sendiri', () => {
+  const side = ([ax, ay], [bx, by], [cx, cy]) => Math.sign((bx - ax) * (cy - ay) - (by - ay) * (cx - ax));
+  for (const [name, rings] of Object.entries(street.grounds)) {
+    assert.ok(rings.length > 0, name);
+    for (const ring of rings) {
+      ring.forEach((a, i) => {
+        const b = ring[(i + 1) % ring.length];
+        for (let j = i + 2; j < ring.length; j += 1) {
+          if (i === 0 && j === ring.length - 1) continue;
+          const [c, d] = [ring[j], ring[(j + 1) % ring.length]];
+          assert.ok(side(a, b, c) === side(a, b, d) || side(c, d, a) === side(c, d, b), `${name}: sisi ${i} dan ${j}`);
+        }
+      });
+    }
+  }
 });

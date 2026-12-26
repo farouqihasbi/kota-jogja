@@ -66,5 +66,6 @@ test('assemble: gedung dari relasi, pohon, dan pagar alun-alun', () => {
 test('assemble: garis pejalan kaki di plaza selatan tidak digambar sebagai aspal', () => {
   const way = (highway) => ({ type: 'way', id: 1, tags: { highway }, geometry: [geo(-200, -1915), geo(-160, -1916)] });
   assert.equal(assemble([way('footway')], []).roads.length, 0);
-  assert.equal(assemble([way('service')], []).roads.length, 1);
+  assert.equal(assemble([way('service')], []).roads.length, 0); // plazanya berlantai batu
+  assert.equal(assemble([way('tertiary')], []).roads.length, 1);
 });
