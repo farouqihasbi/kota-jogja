@@ -1,0 +1,15 @@
+{
+  "name": "video-becak",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.jsx --public-dir=../public",
+    "render": "remotion render src/index.jsx Becak ../out/becak.mp4 --public-dir=../public --gl=angle --concurrency=2 --crf=18"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.549",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.549"
+  }
+}

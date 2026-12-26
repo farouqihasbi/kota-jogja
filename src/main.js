@@ -65,6 +65,7 @@ async function start() {
       part.castShadow = !['roads', 'ground'].includes(part.name);
     });
   }
+  becakModel.scene.getObjectByName('pengayuh').visible = false; // pemainlah pengayuhnya
   const wheels = ['roda-kiri', 'roda-kanan', 'roda-belakang'].map((name) => becakModel.scene.getObjectByName(name));
   const grid = buildGrid(cityRings(massing, landmarks));
   const buttons = { becak: $('ride'), jalan: $('walk') };

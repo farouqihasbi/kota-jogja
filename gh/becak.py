@@ -141,6 +141,27 @@ def passenger():
     return {'kulit': skin, 'batik': shirt, 'celana': trousers, 'hitam': [ellipsoid(0, 0.222, 1.262, 0.086, 0.1, 0.09)] + shoes}
 
 
+def driver():
+    """Pengayuh bercaping; di gim disembunyikan karena pemainlah pengayuhnya."""
+    apex, rim = point(0, -0.4, 1.86), point(0.21, -0.4, 1.73)
+    straw = rg.RevSurface.Create(rg.Line(rim, apex), rg.Line(point(0, -0.4, 0), apex)).ToBrep()
+    skin = [ellipsoid(0, -0.4, 1.69, 0.075, 0.092, 0.115), tube([(0, -0.44, 1.52), (0, -0.41, 1.62)], 0.045)]
+    shirt = [loft([rg.Ellipse(rg.Plane(point(0, y, z), rg.Vector3d(0, tilt, 1)), w, d).ToNurbsCurve()
+                   for y, z, tilt, w, d in ((-0.57, 1.02, 0.1, 0.15, 0.11), (-0.55, 1.2, 0.2, 0.15, 0.11),
+                                            (-0.49, 1.42, 0.3, 0.19, 0.11), (-0.45, 1.54, 0.3, 0.08, 0.06))])]
+    trousers, shoes = [ellipsoid(0, -0.57, 1.02, 0.16, 0.13, 0.08)], []
+    for side, foot in ((-1, 0.2), (1, 0.44)):
+        shirt.append(tube([(side * 0.17, -0.48, 1.45), (side * 0.27, -0.42, 1.22)], 0.047))
+        skin.append(tube([(side * 0.27, -0.42, 1.22), (side * 0.37, -0.2, 1.03)], 0.034))
+        skin.append(ellipsoid(side * 0.375, -0.18, 1.02, 0.045, 0.045, 0.035))
+        knee = (side * 0.12, -0.22 if side > 0 else -0.27, foot + 0.5 if side < 0 else foot + 0.46)
+        trousers.append(tube([(side * 0.09, -0.55, 1.0), knee], 0.07))
+        trousers.append(ellipsoid(knee[0], knee[1], knee[2], 0.068, 0.068, 0.068))
+        trousers.append(tube([knee, (side * 0.12, -0.45, foot + 0.08)], 0.05))
+        shoes.append(ellipsoid(side * 0.12, -0.41, foot + 0.035, 0.042, 0.12, 0.035))
+    return {'kulit': skin, 'baju': shirt, 'celana': trousers, 'hitam': shoes, 'jerami': [straw]}
+
+
 def build(top=1.5, r=0.33, width=1.0):
     """node -> warna -> daftar Brep. top = puncak tudung, r = jari-jari roda, width = lebar becak."""
     frame = body(top, r)
@@ -151,7 +172,7 @@ def build(top=1.5, r=0.33, width=1.0):
     for colour, parts in passenger().items():
         frame[colour] = frame.get(colour, []) + parts
     track = TRACK * width
-    return {'badan': frame, 'roda-kiri': wheel(-track, FRONT_AXLE, r),
+    return {'badan': frame, 'pengayuh': driver(), 'roda-kiri': wheel(-track, FRONT_AXLE, r),
             'roda-kanan': wheel(track, FRONT_AXLE, r), 'roda-belakang': wheel(0, REAR_AXLE, r)}
 
 
