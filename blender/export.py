@@ -2,6 +2,7 @@
 
 Jalankan: blender -b --factory-startup --python-exit-code 1 -P blender/export.py [-- city landmarks becak]
 """
+import math
 import os
 import sys
 
@@ -10,12 +11,14 @@ import bpy
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-def material(name, rgb):
+def material(name, rgb, roughness=0.9, metallic=0.0, coat=0.0):
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     shader = next(n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
     shader.inputs['Base Color'].default_value = (*rgb, 1.0)
-    shader.inputs['Roughness'].default_value = 0.9
+    shader.inputs['Roughness'].default_value = roughness
+    shader.inputs['Metallic'].default_value = metallic
+    shader.inputs['Coat Weight'].default_value = coat
     return mat
 
 
@@ -73,16 +76,32 @@ def city():
 COLOURS = {
     'putih': (0.8, 0.78, 0.72), 'emas': (0.75, 0.45, 0.05), 'merah': (0.36, 0.05, 0.03),
     'hijau': (0.02, 0.16, 0.1), 'kaca': (0.02, 0.03, 0.04), 'abu': (0.22, 0.21, 0.2),
-    'daun': (0.06, 0.42, 0.05), 'oranye': (0.7, 0.13, 0.02), 'jok': (0.45, 0.02, 0.02),
-    'hitam': (0.012, 0.012, 0.014), 'krom': (0.45, 0.46, 0.48), 'kulit': (0.36, 0.17, 0.08),
-    'batik': (0.22, 0.09, 0.03), 'celana': (0.03, 0.04, 0.09),
 }
+# Warna, kekasaran, logam, lapisan pernis.
+BECAK = {
+    'daun': ((0.05, 0.36, 0.04), 0.35, 0.0, 1.0), 'oranye': ((0.62, 0.11, 0.015), 0.35, 0.0, 1.0),
+    'putih': ((0.78, 0.77, 0.74), 0.3, 0.0, 0.6), 'krom': ((0.75, 0.76, 0.78), 0.18, 1.0),
+    'hitam': ((0.014, 0.014, 0.015), 0.65), 'jok': ((0.38, 0.015, 0.015), 0.45), 'hijau': ((0.02, 0.13, 0.07), 0.75),
+    'kulit': ((0.36, 0.17, 0.08), 0.55), 'batik': ((0.22, 0.09, 0.03), 0.9), 'celana': ((0.03, 0.04, 0.09), 0.9),
+}
+
+
+def smooth(obj):
+    """Permukaan lengkung halus, rusuk lebih tajam dari 40 derajat tetap tajam."""
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.mesh.remove_doubles(threshold=0.0002)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    obj.data.polygons.foreach_set('use_smooth', [True] * len(obj.data.polygons))
+    obj.data.set_sharp_from_angle(angle=math.radians(40))
 
 
 def coloured(name):
     """out/<name>.obj berisi objek <node>-<warna>; satu node per nama."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    materials = {colour: material(colour, rgb) for colour, rgb in COLOURS.items()}
+    becak = name == 'becak'
+    materials = ({colour: material(colour, *look) for colour, look in BECAK.items()} if becak
+                 else {colour: material(colour, rgb) for colour, rgb in COLOURS.items()})
     parts = {}
     for obj in import_obj(os.path.join(ROOT, 'out', name + '.obj')):
         node, colour = obj.name.split('.')[0].rsplit('-', 1)
@@ -90,7 +109,9 @@ def coloured(name):
         obj.data.materials.append(materials[colour])
         parts.setdefault(node, []).append(obj)
     for node, objects in parts.items():
-        join(objects, node)
+        joined = join(objects, node)
+        if becak:
+            smooth(joined)
         if node.startswith('roda'):  # titik asal di poros supaya bisa diputar
             bpy.ops.object.origin_set(type='ORIGIN_GEOMETRY', center='BOUNDS')
     export(os.path.join(ROOT, 'public', 'models', name + '.glb'))

@@ -148,10 +148,10 @@ def pagelaran(x0, x1, y0, y1):
     return {'abu': floor, 'hijau': green, 'putih': white, 'merah': red, 'emas': gold}
 
 
-def mesh_of(breps):
+def mesh_of(breps, quality=rg.MeshingParameters.FastRenderMesh):
     mesh = rg.Mesh()
     for brep in breps:
-        parts = rg.Mesh.CreateFromBrep(brep, rg.MeshingParameters.FastRenderMesh)
+        parts = rg.Mesh.CreateFromBrep(brep, quality)
         if not parts:
             raise ValueError('permukaan gagal dijadikan mesh')
         for part in parts:
