@@ -168,6 +168,19 @@ test('pagar alun-alun menahan becak, kecuali di empat gerbangnya', () => {
   assert.ok(route, 'lapangan tidak bisa diseberangi');
 });
 
+test('becak yang masuk lapangan atau pagar beringin selalu bisa keluar', () => {
+  const leaves = (start, done, size, room) => {
+    const route = findRoute(grid, start, done, size, room, 250);
+    assert.ok(route, `terkurung di ${start}`);
+    assert.ok(ride(grid, { x: start[0], y: start[1], heading: random() * 6.28 }, route, (s) => done(s.x, s.y), 300, 3) < 300, `macet dari ${start}`);
+  };
+  for (const [x, y] of street.props.beringin.slice(0, 2)) leaves([x + 3.5, y + 3.5], (px, py) => Math.hypot(px - x, py - y) > 13, 0.25, 0.95);
+  for (let k = 0; k < 10; k += 1) {
+    const start = [-385 + random() * 185, -2435 + random() * 200];
+    if (!blocked(grid, ...start, 1.4)) leaves(start, (px, py) => Math.hypot(px + 278, py + 2205) < 3, 1, 1.4);
+  }
+});
+
 test('cincin tanah tidak menyilang dirinya sendiri', () => {
   const side = ([ax, ay], [bx, by], [cx, cy]) => Math.sign((bx - ax) * (cy - ay) - (by - ay) * (cx - ax));
   for (const [name, rings] of Object.entries(street.grounds)) {

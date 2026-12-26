@@ -44,6 +44,8 @@ function flat(rings, height, material) {
   return mesh;
 }
 
+export const PLAZA = -0.05; // m; lebih rendah membuat perabot mengambang, lebih tinggi berkedip dengan trotoar
+
 function pave({ walks, guides, grounds }) {
   const [paving, plaza, setts] = [stone(), stone(35, 58), stone(210, 47)];
   const [[x1, y1], [x2, y2]] = [walks[0][0], walks[0][walks[0].length / 2 - 1]];
@@ -55,7 +57,7 @@ function pave({ walks, guides, grounds }) {
   for (const texture of [dunes, lawn]) texture.repeat.setScalar(1 / ASPHALT);
   return [
     flat(walks, -0.02, new MeshStandardMaterial({ map: paving, roughness: 0.85 })),
-    flat(grounds.batu, -0.1, new MeshStandardMaterial({ map: plaza, roughness: 0.85 })),
+    flat(grounds.batu, PLAZA, new MeshStandardMaterial({ map: plaza, roughness: 0.85 })),
     flat(grounds.pasir, -0.02, new MeshStandardMaterial({ map: dunes, roughness: 1 })),
     flat(grounds.rumput, -0.02, new MeshStandardMaterial({ map: lawn, roughness: 1 })),
     // Menempel di aspal; polygonOffset menjaganya tetap di atas tanpa berkedip.

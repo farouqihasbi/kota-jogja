@@ -45,7 +45,7 @@ export function assemble(elements, places) {
       if (!ring) continue;
       const building = {
         id: buildings.length, way, name: tags.name ?? null, kind: tags.building,
-        height: buildingHeight(tags), ring, hidden: hidden.has(way),
+        height: buildingHeight(tags), ring, hidden: hidden.has(way) || tags.building === 'underground',
       };
       const shop = shopOf(building, tags);
       if (shop) Object.assign(building, { height: shop.height, shop });

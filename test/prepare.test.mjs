@@ -69,3 +69,8 @@ test('assemble: garis pejalan kaki di plaza selatan tidak digambar sebagai aspal
   assert.equal(assemble([way('service')], []).roads.length, 0); // plazanya berlantai batu
   assert.equal(assemble([way('tertiary')], []).roads.length, 1);
 });
+
+test('assemble: bangunan bawah tanah tidak berdiri di atas jalan', () => {
+  const { buildings } = assemble([{ type: 'way', id: 1, tags: { building: 'underground' }, geometry: closed }], []);
+  assert.deepEqual(buildings.map((b) => [b.id, b.hidden]), [[0, true]]); // tetap di daftar supaya nomor lain tidak bergeser
+});

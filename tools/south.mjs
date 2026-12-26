@@ -28,7 +28,7 @@ const middle = (ring) => [0, 1].map((k) => round(ring.reduce((sum, p) => sum + p
 
 export function fences(square) {
   return [
-    // Gerbang 12 m, supaya becak yang datang menyerong tidak tersangkut: ujung Pangurakan, depan Pagelaran, depan Masjid Gedhe, dan sisi timur.
+    // Gerbang 6 sampai 12 m; yang utara terlebar karena becak datang menyerong. Ujung Pangurakan, depan Pagelaran, depan Masjid Gedhe, dan sisi timur.
     ...fence(closed(square), nearest(square, [[-275, -2218.5], [-281, -2218], [-306, -2445], [-310, -2445], [-405, -2333], [-182, -2354]], 2)),
     ...BANYANS.flatMap((ring) => fence(closed(ring), nearest(ring, [middle(ring.slice(0, 2))], 1))),
     ...fence([[-301.9, -1828.7], [-265.7, -1841.7], [-247.8, -1851.1], [-254.9, -1906]]), // Gedung Agung

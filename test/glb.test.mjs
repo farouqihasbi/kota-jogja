@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { PLAZA } from '../src/street.js';
 
 function readGlb(path) {
   const file = readFileSync(path);
@@ -171,6 +172,7 @@ test('props.glb: delapan perabot ringan yang berdiri di titik nol', () => {
     const bounds = boundsOf(json, name);
     assert.ok(triangles(json, name) <= most, `${name}: ${triangles(json, name)} segitiga`);
     assert.ok(Math.abs(bounds.min[1]) < 0.1, `${name} tidak menapak: ${bounds.min[1]}`);
+    assert.ok(bounds.min[1] - PLAZA < 0.04, `${name} mengambang ${bounds.min[1] - PLAZA} m di atas plaza`);
     if (!['pohon', 'beringin', 'pagar'].includes(name)) assert.ok(Math.abs(middle(bounds, 0)) < 0.1, `${name} tidak di tengah`);
   }
   for (const { material, attributes } of json.meshes.flatMap((mesh) => mesh.primitives)) {
