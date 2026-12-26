@@ -26,7 +26,7 @@ function outline(kind, [x, y, turn]) {
   return corners.map(([f, r]) => [round(x + f * sin + r * cos), round(y + f * cos - r * sin)]);
 }
 
-function lineDistance(path, x, y) {
+export function lineDistance(path, x, y) {
   let best = Infinity;
   for (let i = 1; i < path.length; i += 1) {
     const [ax, ay] = path[i - 1];
@@ -130,7 +130,7 @@ export function layout(massing, landmarks, icons) {
   return {
     props,
     solid,
-    walks: [strip(3.3, 24), strip(-3.3, -24)],
+    walks: [strip(2.9, 24), strip(-2.9, -24)], // masuk ke bawah aspal: garis jalan OSM menyimpang sampai 0,3 m dari sumbu,
     guides: [strip(8.85, 9.15), strip(-9.65, -9.35)],
     signs: [...massing.buildings.filter((b) => b.shop).map(shopSign), ...placeSigns(icons, props.papan)],
   };

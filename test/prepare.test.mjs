@@ -38,3 +38,11 @@ test('assemble: garis trotoar OSM di dalam potongan tidak digambar sebagai aspal
   ], []);
   assert.deepEqual(roads.map((r) => [r.width, r.main ?? false]), [[2, false], [7, true]]);
 });
+
+test('assemble: garis trotoar dipotong di batas potongan, tidak disambung lurus', () => {
+  const at = (x, y) => ({ lat: -7.7829099 + y / 110574, lon: 110.3670713 + x / 110292 });
+  const geometry = [at(-150, -1300), at(-170, -1390), at(-170, -1410), at(-165, -1410), at(-165, -1390), at(-145, -1300)];
+  const { roads } = assemble([{ type: 'way', id: 1, tags: { highway: 'pedestrian' }, geometry }], []);
+  assert.equal(roads.length, 2);
+  for (const { path } of roads) assert.ok(Math.abs(Math.min(...path.map((p) => p[1])) + 1400) < 0.1, JSON.stringify(path));
+});

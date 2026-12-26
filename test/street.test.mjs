@@ -1,12 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { BoxGeometry, Group, Mesh, MeshStandardMaterial } from 'three';
 import { BECAK_RADIUS, stepOff } from '../src/becak.js';
 import { blocked, buildGrid } from '../src/collision.js';
 import { cityRings, dropPoint } from '../src/world.js';
 import { RANGE, at, axisX } from '../tools/corridor.mjs';
 import { shelves } from '../src/patterns.js';
-import { layout } from '../tools/street.mjs';
+import { plant } from '../src/street.js';
+import { layout, lineDistance } from '../tools/street.mjs';
 import { findRoute, ride } from './driver.mjs';
 
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
@@ -106,9 +108,29 @@ test('tulisan pendek, dan nama toko bukan nama bangunan asli', () => {
   }
 });
 
-test('trotoar tidak menutupi badan jalan', () => {
+test('tidak ada tanah kosong di antara aspal dan trotoar', () => {
+  const roads = massing.roads.filter((r) => r.main).map((r) => r.path);
   assert.equal(street.walks.length, 2);
-  for (const [x, y] of [...street.walks, ...street.guides].flat()) assert.ok(Math.abs(x - axisX(y)) >= 3.29); // 20 cm terselip di bawah tepi aspal
+  for (const walk of street.walks) {
+    const inner = walk.slice(0, walk.length / 2);
+    for (let i = 1; i < inner.length; i += 1) {
+      for (let t = 0; t <= 1; t += 0.1) {
+        const [x, y] = [0, 1].map((k) => inner[i - 1][k] + t * (inner[i][k] - inner[i - 1][k]));
+        const gap = Math.min(...roads.map((path) => lineDistance(path, x, y))) - 3.5; // aspal selebar 7 m
+        assert.ok(gap < -0.1, `tanah terlihat ${gap.toFixed(2)} m di ${x.toFixed(0)},${y.toFixed(0)}`);
+      }
+    }
+  }
+  for (const [x, y] of street.guides.flat()) assert.ok(Math.abs(x - axisX(y)) > 4);
+});
+
+test('becak mangkal kosong: tanpa pengayuh dan tanpa penumpang', () => {
+  const template = new Group();
+  const part = (name) => Object.assign(new Mesh(new BoxGeometry(), new MeshStandardMaterial()), { name });
+  const driver = Object.assign(new Group(), { name: 'pengayuh' });
+  driver.add(part('pengayuh_1'));
+  template.add(part('badan'), driver, part('penumpang'));
+  assert.equal(plant(template, [[0, 0, 0], [3, 0, 0]], false).length, 1);
 });
 
 test('semua papan nama muat di satu gambar tanpa tumpang tindih', () => {

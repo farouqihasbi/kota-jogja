@@ -9,6 +9,27 @@ const ON_FOOT = ['footway', 'path', 'pedestrian', 'steps'];
 // Di potongan yang dirinci, trotoar dibentuk street.json.
 const detailed = ([x, y]) => y < RANGE.north && y > RANGE.south - 10 && Math.abs(x - axisX(y)) < 24;
 
+// Bagian garis di luar potongan, dipotong tepat di batasnya.
+function outside(path) {
+  const runs = [[]];
+  path.forEach((p, i) => {
+    const before = path[i - 1];
+    if (i && detailed(p) !== detailed(before)) {
+      let [a, b] = [before, p];
+      for (let k = 0; k < 20; k += 1) {
+        const middle = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        if (detailed(middle) === detailed(before)) a = middle;
+        else b = middle;
+      }
+      const edge = a.map((v) => Math.round(v * 100) / 100);
+      if (detailed(p)) runs.at(-1).push(edge);
+      else runs.push([edge]);
+    }
+    if (!detailed(p)) runs.at(-1).push(p);
+  });
+  return runs.filter((run) => run.length > 1);
+}
+
 // places: landmark dan ikon; excludeWays-nya diganti model sendiri.
 export function assemble(elements, places) {
   const hidden = new Set(places.flatMap((l) => l.excludeWays));
@@ -29,8 +50,8 @@ export function assemble(elements, places) {
       const path = geometry.map(({ lat, lon }) => project(lat, lon).map((v) => Math.round(v * 100) / 100));
       if (MAIN.includes(way)) roads.push({ width: 7, path, main: true });
       else {
-        const kept = ON_FOOT.includes(tags.highway) ? path.filter((p) => !detailed(p)) : path;
-        if (kept.length > 1) roads.push({ width: ROAD_WIDTH[tags.highway] ?? 4, path: kept });
+        const width = ROAD_WIDTH[tags.highway] ?? 4;
+        for (const run of ON_FOOT.includes(tags.highway) ? outside(path) : [path]) roads.push({ width, path: run });
       }
     }
   }

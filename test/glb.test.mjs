@@ -142,7 +142,7 @@ test('becak.glb: ukuran Perda DIY 5/2016, menghadap -Z, roda berputar di porosny
       total.max[i] = Math.max(total.max[i], at[i] + max[i]);
     }
   }
-  assert.ok(json.nodes.some((n) => n.name === 'pengayuh'), 'gim menyembunyikan node ini');
+  for (const name of ['pengayuh', 'penumpang']) assert.ok(json.nodes.some((n) => n.name === name), `node ${name}`);
   assert.ok(parts['roda-kiri'][0] < 0 && parts['roda-kanan'][0] > 0);
   assert.ok(parts['roda-kiri'][2] < 0 && parts['roda-kanan'][2] < 0 && parts['roda-belakang'][2] > 0);
   const [width, height, length] = [0, 1, 2].map((i) => total.max[i] - total.min[i]);

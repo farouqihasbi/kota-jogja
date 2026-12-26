@@ -169,10 +169,8 @@ def build(top=1.5, r=0.33, width=1.0):
     for parts in frame.values():
         for part in parts:
             part.Transform(squeeze)
-    for colour, parts in passenger().items():
-        frame[colour] = frame.get(colour, []) + parts
     track = TRACK * width
-    return {'badan': frame, 'pengayuh': driver(), 'roda-kiri': wheel(-track, FRONT_AXLE, r),
+    return {'badan': frame, 'pengayuh': driver(), 'penumpang': passenger(), 'roda-kiri': wheel(-track, FRONT_AXLE, r),
             'roda-kanan': wheel(track, FRONT_AXLE, r), 'roda-belakang': wheel(0, REAR_AXLE, r)}
 
 

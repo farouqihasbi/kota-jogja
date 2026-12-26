@@ -5,17 +5,18 @@ import {
 import { ASPHALT, SIGNS, STONE, asphalt, leaves, pool, signAtlas, stone } from './patterns.js';
 
 const CHUNK = 110; // m; potongan di luar pandangan tidak ikut digambar
+const PEOPLE = ['pengayuh', 'penumpang']; // becak mangkal kosong
 const UP = new Vector3(0, 1, 0);
 const LAMP = new Color(1, 0.58, 0.22);
 
 // Satu InstancedMesh per benda, per material, per ruas.
-function plant(template, places, vary) {
+export function plant(template, places, vary) {
   template.updateWorldMatrix(false, true);
   const home = template.matrixWorld.clone().invert();
   const chunks = Map.groupBy(places, ([, y]) => Math.floor(y / CHUNK));
   const meshes = [];
   template.traverse((part) => {
-    if (!part.isMesh || !part.visible || part.parent.name === 'pengayuh') return;
+    if (!part.isMesh || [part.name, part.parent.name].some((name) => PEOPLE.includes(name))) return;
     const local = home.clone().multiply(part.matrixWorld);
     for (const group of chunks.values()) {
       const mesh = new InstancedMesh(part.geometry, part.material, group.length);
@@ -105,6 +106,7 @@ function weather(material) {
       .replace('#include <common>', '#include <common>\nvarying vec3 vPlace;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         float stain = 0.5 + 0.25 * sin(vPlace.x * 1.3 + 1.7 * sin(vPlace.y * 2.1)) + 0.25 * sin(vPlace.z * 1.1 + vPlace.y * 0.6 + 2.0 * sin(vPlace.x * 0.7));
+        stain = mix(stain, 0.5, clamp(length(fwidth(vPlace)) * 8.0, 0.0, 1.0)); // dari jauh polanya terlihat berulang
         diffuseColor.rgb *= 1.0 - 0.16 * stain - 0.25 * (1.0 - smoothstep(0.0, 1.3, vPlace.y));
         ${tiles ? `float row = vPlace.y / 0.1;
         diffuseColor.rgb *= 1.0 - 0.45 * (1.0 - clamp(1.5 * fwidth(row), 0.0, 1.0)) * smoothstep(0.55, 1.0, fract(row));` : ''}`);
@@ -112,7 +114,7 @@ function weather(material) {
   material.customProgramCacheKey = () => (tiles ? 'genteng' : 'tembok');
 }
 
-const WALLS = ['putih', 'krem', 'gading', 'pupus', 'langit', 'abu', 'ungu', 'genteng', 'dinding', 'atap'];
+const WALLS = ['putih', 'krem', 'gading', 'pupus', 'langit', 'abu', 'ungu', 'genteng'];
 
 function texturedRoads(city) {
   const surface = asphalt();
@@ -143,10 +145,7 @@ export function createStreet({ props, becak, shops, city }, street) {
   lightByShop(named(shops, 'etalase'), 0.8);
   lightByShop(named(shops, 'kaca'), 0.4);
   texturedRoads(city);
-  for (const root of [shops, city]) for (const name of WALLS) {
-    const material = named(root, name);
-    if (material) weather(material);
-  }
+  for (const name of WALLS) weather(named(shops, name));
 
   for (const [kind, places] of Object.entries(street.props)) {
     const template = kind === 'becak' ? becak : props.getObjectByName(kind);
