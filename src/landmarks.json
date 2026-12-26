@@ -6,7 +6,11 @@
     "lon": 110.3670713,
     "story": "Dibangun sekitar 1755 pada masa Sultan Hamengku Buwono I. Bentuk aslinya runtuh oleh gempa 1867; bentuk sekarang diresmikan 1889.",
     "excludeWays": [],
-    "solidHalfSize": 2
+    "solidHalfSize": 2,
+    "drop": {
+      "lat": -7.782982,
+      "lon": 110.367071
+    }
   },
   {
     "key": "stasiun",
@@ -33,6 +37,46 @@
     "excludeWays": [
       337341514
     ],
+    "solidHalfSize": 0,
+    "drop": {
+      "lat": -7.805067,
+      "lon": 110.364261
+    }
+  },
+  {
+    "key": "mall",
+    "name": "Malioboro Mall",
+    "lat": -7.79331,
+    "lon": 110.365784,
+    "story": "Dibangun 1993, sering disebut mal pertama di Yogyakarta.",
+    "excludeWays": [],
+    "solidHalfSize": 0
+  },
+  {
+    "key": "beringharjo",
+    "name": "Pasar Beringharjo",
+    "lat": -7.798691,
+    "lon": 110.365095,
+    "story": "Kawasan ini dulu hutan beringin. Kios permanennya mulai dibangun pada 1925.",
+    "excludeWays": [],
+    "solidHalfSize": 0
+  },
+  {
+    "key": "vredeburg",
+    "name": "Benteng Vredeburg",
+    "lat": -7.799641,
+    "lon": 110.364977,
+    "story": "Dibangun Belanda sejak 1760 untuk mengawasi keraton, semula bernama Rustenburg. Sejak 1992 menjadi museum.",
+    "excludeWays": [],
+    "solidHalfSize": 0
+  },
+  {
+    "key": "nolkm",
+    "name": "Titik Nol Kilometer",
+    "lat": -7.801305,
+    "lon": 110.364759,
+    "story": "Persimpangan yang dikelilingi bangunan peninggalan Belanda, seperti Kantor Pos Besar dan Bank Indonesia.",
+    "excludeWays": [],
     "solidHalfSize": 0
   }
 ]

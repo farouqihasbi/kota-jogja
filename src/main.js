@@ -5,6 +5,7 @@ import { NEAR, buildGrid } from './collision.js';
 import { label, nearest } from './info.js';
 import { createPlayer } from './player.js';
 import { sunFor } from './sky.js';
+import { cityRings } from './world.js';
 import landmarkData from './landmarks.json';
 
 const $ = (id) => document.getElementById(id);
@@ -52,8 +53,6 @@ const landmarks = landmarkData.map((landmark) => {
   return { ...landmark, x, y };
 });
 
-const square = ({ x, y, solidHalfSize: s }) => [[x - s, y - s], [x + s, y - s], [x + s, y + s], [x - s, y + s]];
-
 async function fetchJson(url) {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${url}: ${response.status}`);
@@ -68,12 +67,7 @@ async function start() {
     fetchJson('data/massing.json'),
   ]);
   scene.add(gltf.scene, monuments.scene);
-  // Tapak yang diganti model landmark tidak menghalangi, kecuali yang memang padat.
-  const solid = new Set(landmarks.flatMap((l) => l.solidWays ?? []));
-  const grid = buildGrid([
-    ...massing.buildings.filter((b) => !b.hidden || solid.has(b.way)).map((b) => b.ring),
-    ...landmarks.filter((l) => l.solidHalfSize > 0).map(square),
-  ]);
+  const grid = buildGrid(cityRings(massing, landmarks));
   const button = $('play');
   let story = null;
   const player = createPlayer(camera, renderer.domElement, grid, (playing) => {
