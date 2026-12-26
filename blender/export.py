@@ -1,6 +1,6 @@
 """Menggabungkan OBJ dari Grasshopper menjadi GLB ringan.
 
-Jalankan: blender -b --factory-startup --python-exit-code 1 -P blender/export.py [-- city landmarks becak]
+Jalankan: blender -b --factory-startup --python-exit-code 1 -P blender/export.py [-- city shops landmarks becak]
 """
 import math
 import os
@@ -50,6 +50,12 @@ def export(path):
                               export_texcoords=False)
 
 
+def tag(obj, number):
+    """Nomor bangunan per vertex, supaya klik di gim menemukan namanya."""
+    attribute = obj.data.attributes.new('_BID', 'FLOAT', 'POINT')
+    attribute.data.foreach_set('value', [float(number)] * len(obj.data.vertices))
+
+
 def city():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     buildings, roads = [], []
@@ -57,11 +63,11 @@ def city():
         if obj.name.startswith('road_'):
             roads.append(obj)
             continue
-        attribute = obj.data.attributes.new('_BID', 'FLOAT', 'POINT')
-        count = len(obj.data.vertices)
-        attribute.data.foreach_set('value', [float(obj.name[1:].split('.')[0])] * count)
+        tag(obj, obj.name[1:].split('.')[0])
         buildings.append(obj)
-    join(buildings, 'buildings', material('terakota', (0.55, 0.24, 0.13)))
+    walls = join(buildings, 'buildings', material('dinding', (0.6, 0.52, 0.41)))
+    walls.data.materials.append(material('atap', (0.3, 0.13, 0.08)))
+    walls.data.polygons.foreach_set('material_index', [int(p.normal.z > 0.9) for p in walls.data.polygons])
     join(roads, 'roads', material('aspal', (0.05, 0.05, 0.055)))
 
     # Tanah sedikit di bawah nol supaya tidak berkedip dengan jalan saat dilihat dari jauh.
@@ -78,6 +84,13 @@ COLOURS = {
     'hijau': (0.02, 0.16, 0.1), 'kaca': (0.02, 0.03, 0.04), 'abu': (0.22, 0.21, 0.2),
 }
 # Warna, kekasaran, logam, lapisan pernis.
+TOKO = {
+    'putih': ((0.78, 0.76, 0.71),), 'krem': ((0.68, 0.57, 0.4),), 'gading': ((0.74, 0.69, 0.56),),
+    'abu': ((0.3, 0.3, 0.3),), 'biru': ((0.2, 0.33, 0.45),), 'hijau': ((0.1, 0.26, 0.17),),
+    'pupus': ((0.42, 0.52, 0.4),), 'langit': ((0.42, 0.52, 0.58),),
+    'ungu': ((0.13, 0.08, 0.16),), 'merah': ((0.4, 0.05, 0.035),), 'cokelat': ((0.16, 0.075, 0.035), 0.6),
+    'genteng': ((0.27, 0.1, 0.055), 0.85), 'kaca': ((0.03, 0.045, 0.055), 0.12), 'etalase': ((0.09, 0.08, 0.06), 0.15),
+}
 BECAK = {
     'daun': ((0.05, 0.36, 0.04), 0.35, 0.0, 1.0), 'oranye': ((0.62, 0.11, 0.015), 0.35, 0.0, 1.0),
     'putih': ((0.78, 0.77, 0.74), 0.3, 0.0, 0.6), 'krom': ((0.75, 0.76, 0.78), 0.18, 1.0),
@@ -118,6 +131,19 @@ def coloured(name):
     export(os.path.join(ROOT, 'public', 'models', name + '.glb'))
 
 
-only = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ['city', 'landmarks', 'becak']
+def shops():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    materials = {colour: material(colour, *look) for colour, look in TOKO.items()}
+    objects = import_obj(os.path.join(ROOT, 'out', 'shops.obj'))
+    for obj in objects:
+        number, colour = obj.name.split('.')[0][1:].rsplit('-', 1)
+        tag(obj, number)
+        obj.data.materials.clear()
+        obj.data.materials.append(materials[colour])
+    join(objects, 'shops')
+    export(os.path.join(ROOT, 'public', 'models', 'shops.glb'))
+
+
+only = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ['city', 'shops', 'landmarks', 'becak']
 for model in only:
-    city() if model == 'city' else coloured(model)
+    {'city': city, 'shops': shops}.get(model, lambda: coloured(model))()

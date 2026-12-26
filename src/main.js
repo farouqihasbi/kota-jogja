@@ -54,14 +54,15 @@ async function fetchJson(url) {
 
 async function start() {
   const loader = new GLTFLoader();
-  const [gltf, monuments, becakModel, massing] = await Promise.all([
+  const [gltf, shops, monuments, becakModel, massing] = await Promise.all([
     loader.loadAsync('models/city.glb'),
+    loader.loadAsync('models/shops.glb'),
     loader.loadAsync('models/landmarks.glb'),
     loader.loadAsync('models/becak.glb'),
     fetchJson('data/massing.json'),
   ]);
-  scene.add(gltf.scene, monuments.scene, becakModel.scene);
-  for (const model of [gltf.scene, monuments.scene, becakModel.scene]) {
+  scene.add(gltf.scene, shops.scene, monuments.scene, becakModel.scene);
+  for (const model of [gltf.scene, shops.scene, monuments.scene, becakModel.scene]) {
     model.traverse((part) => {
       part.receiveShadow = true;
       part.castShadow = !['roads', 'ground'].includes(part.name);
@@ -123,7 +124,7 @@ async function start() {
     if (player.dragMode) pointer.set((event.clientX / innerWidth) * 2 - 1, 1 - (event.clientY / innerHeight) * 2);
     else pointer.set(0, 0);
     raycaster.setFromCamera(pointer, camera);
-    const hit = raycaster.intersectObjects([gltf.scene, monuments.scene], true)[0];
+    const hit = raycaster.intersectObjects([gltf.scene, shops.scene, monuments.scene], true)[0];
     const ids = hit?.object.geometry.attributes._bid; // GLTFLoader mengecilkan nama atribut
     const building = ids && massing.buildings[Math.round(ids.getX(hit.face.a))];
     const landmark = hit && landmarks.find((l) => [hit.object.name, hit.object.parent.name].includes(l.key));

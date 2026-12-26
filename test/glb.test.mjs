@@ -9,16 +9,9 @@ function readGlb(path) {
   return { file, json, bin: file.subarray(28 + jsonLength) };
 }
 
-test('city.glb: ringan, ber-ID bangunan, dan seukuran koridor', () => {
-  const { file, json, bin } = readGlb('public/models/city.glb');
-  assert.ok(file.length < 30e6, `${file.length} byte`);
-  const primitives = json.meshes.flatMap((mesh) => mesh.primitives);
-  assert.ok(primitives.length < 20, `${primitives.length} primitive`);
-  for (const name of ['buildings', 'roads', 'ground']) {
-    assert.ok(json.nodes.some((node) => node.name === name), `node ${name}`);
-  }
-
-  const node = json.nodes.find((n) => n.name === 'buildings');
+// ID bangunan dan bentang satu node ber-_BID.
+function buildingsIn({ json, bin }, name) {
+  const node = json.nodes.find((n) => n.name === name);
   const ids = new Set();
   const min = [Infinity, Infinity, Infinity];
   const max = [-Infinity, -Infinity, -Infinity];
@@ -32,19 +25,53 @@ test('city.glb: ringan, ber-ID bangunan, dan seukuran koridor', () => {
     const start = (view.byteOffset ?? 0) + (bid.byteOffset ?? 0);
     for (let i = 0; i < bid.count; i += 1) ids.add(bin.readFloatLE(start + i * (view.byteStride ?? 4)));
   }
+  return { ids: [...ids].sort((x, y) => x - y), min, max };
+}
 
-  const { buildings } = JSON.parse(readFileSync('public/data/massing.json', 'utf8'));
-  assert.deepEqual([...ids].sort((a, b) => a - b), buildings.filter((b) => !b.hidden).map((b) => b.id));
-  // Bentang harus sama dengan data: menangkap salah satuan, sumbu tertukar, dan cermin (selatan = +Z).
-  const points = buildings.filter((b) => !b.hidden).flatMap((b) => b.ring);
+// Bentang harus sama dengan data: menangkap salah satuan, sumbu tertukar, dan cermin (selatan = +Z).
+function assertSpan({ min, max }, buildings, slack) {
+  const points = buildings.flatMap((b) => b.ring);
+  const limit = (values, pick) => values.reduce((x, y) => pick(x, y));
   const xs = points.map((p) => p[0]);
   const zs = points.map((p) => -p[1]);
-  const limit = (list, pick) => list.reduce((a, b) => pick(a, b));
   const expected = [limit(xs, Math.min), limit(xs, Math.max), limit(zs, Math.min), limit(zs, Math.max)];
   [min[0], max[0], min[2], max[2]].forEach((v, i) => {
-    assert.ok(Math.abs(v - expected[i]) < 0.5, `bentang ${i}: ${v} != ${expected[i]}`);
+    assert.ok(Math.abs(v - expected[i]) < slack, `bentang ${i}: ${v} != ${expected[i]}`);
   });
-  assert.ok(max[1] < 100 && min[1] > -0.01, `tinggi ${min[1]}..${max[1]}`);
+}
+
+const massing = JSON.parse(readFileSync('public/data/massing.json', 'utf8')).buildings;
+const materials = (json) => json.materials.map((m) => m.name);
+const triangles = (json, name) => json.meshes[json.nodes.find((n) => n.name === name).mesh].primitives
+  .reduce((sum, p) => sum + json.accessors[p.indices].count / 3, 0);
+
+test('city.glb: ringan, ber-ID bangunan, dan seukuran koridor', () => {
+  const { file, json, bin } = readGlb('public/models/city.glb');
+  assert.ok(file.length < 30e6, `${file.length} byte`);
+  const primitives = json.meshes.flatMap((mesh) => mesh.primitives);
+  assert.ok(primitives.length < 20, `${primitives.length} primitive`);
+  for (const name of ['buildings', 'roads', 'ground']) {
+    assert.ok(json.nodes.some((node) => node.name === name), `node ${name}`);
+  }
+
+  const found = buildingsIn({ json, bin }, 'buildings');
+  const plain = massing.filter((b) => !b.hidden && !b.shop);
+  assert.deepEqual(found.ids, plain.map((b) => b.id));
+  assertSpan(found, plain, 0.5);
+  assert.ok(found.max[1] < 100 && found.min[1] > -0.01, `tinggi ${found.min[1]}..${found.max[1]}`);
+  for (const name of ['atap', 'dinding']) assert.ok(materials(json).includes(name), name);
+});
+
+test('shops.glb: semua toko, ringan, dan di tapaknya', () => {
+  const { file, json, bin } = readGlb('public/models/shops.glb');
+  const shops = massing.filter((b) => b.shop);
+  const found = buildingsIn({ json, bin }, 'shops');
+  assert.deepEqual(found.ids, shops.map((b) => b.id));
+  assertSpan(found, shops, 1.6);
+  assert.ok(found.max[1] < 30 && found.min[1] > -0.01, `tinggi ${found.min[1]}..${found.max[1]}`);
+  assert.ok(file.length < 4e6, `${file.length} byte`);
+  assert.ok(materials(json).length <= 14, materials(json).join());
+  assert.ok(triangles(json, 'shops') / shops.length <= 900, `${triangles(json, 'shops') / shops.length} segitiga per toko`);
 });
 
 test('landmarks.glb: Tugu, stasiun, dan Pagelaran ada di tempatnya', () => {

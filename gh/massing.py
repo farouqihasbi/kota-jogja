@@ -50,7 +50,7 @@ def run(json_path, out_path):
     skipped = 0
     buildings = 0
     for building in data['buildings']:
-        if building['hidden']:
+        if building['hidden'] or building.get('shop'):  # toko dibentuk shops.py
             continue
         mesh = extrude(building['ring'], building['height'])
         if mesh is None:

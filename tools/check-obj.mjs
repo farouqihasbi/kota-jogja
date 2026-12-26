@@ -16,7 +16,7 @@ for (const line of readFileSync('out/massing.obj', 'utf8').split('\n')) {
   }
 }
 
-const visible = buildings.filter((b) => !b.hidden);
+const visible = buildings.filter((b) => !b.hidden && !b.shop);
 let missing = 0;
 for (const b of visible) {
   const found = boxes.get(`b${b.id}`);
@@ -27,7 +27,7 @@ for (const b of visible) {
   const actual = [...found.min, ...found.max];
   actual.forEach((v, i) => assert.ok(Math.abs(v - expected[i]) < 0.1, `b${b.id} sumbu ${i}: ${v} != ${expected[i]}`));
 }
-for (const b of buildings.filter((b) => b.hidden)) assert.ok(!boxes.has(`b${b.id}`), `b${b.id} harus disembunyikan`);
+for (const b of buildings.filter((b) => b.hidden || b.shop)) assert.ok(!boxes.has(`b${b.id}`), `b${b.id} harus disembunyikan`);
 assert.ok(missing < visible.length * 0.01, `${missing} bangunan hilang`);
 const roadCount = [...boxes.keys()].filter((name) => name.startsWith('road_')).length;
 assert.equal(roadCount, roads.length);

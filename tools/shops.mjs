@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { RANGE, axisX, heading } from './corridor.mjs';
 
 const { signs, fromPhotos } = JSON.parse(readFileSync(new URL('./shops.json', import.meta.url), 'utf8'));
-const WALLS = ['putih', 'krem', 'gading', 'abu', 'biru', 'hijau'];
+// Di foto, dinding putih dan krem mendominasi.
+const WALLS = ['putih', 'krem', 'gading', 'pupus', 'putih', 'krem', 'abu', 'gading', 'langit', 'putih', 'krem'];
 const ACCENTS = ['merah', 'hijau', 'cokelat', 'biru'];
 const FLOOR = 3.8;
 const REACH = 25; // m dari sumbu
@@ -34,6 +35,7 @@ export function shopOf({ id, way, ring, hidden }, tags) {
   const levels = parseFloat(tags['building:levels']);
   const floors = photo.floors
     ?? (levels > 0 ? Math.round(levels) : measured > 0 ? Math.max(1, Math.round(measured / FLOOR)) : 2);
+  const height = measured > 0 ? measured : Math.round(floors * FLOOR * 100) / 100;
   const pick = id % 20;
   return {
     style: floors >= 4 ? 'besar' : pick < 9 ? 'pecinan' : pick < 13 ? 'indis' : 'modern',
@@ -41,7 +43,8 @@ export function shopOf({ id, way, ring, hidden }, tags) {
     accent: ACCENTS[id % ACCENTS.length],
     ...photo,
     floors,
-    height: measured > 0 ? measured : Math.round(floors * FLOOR * 100) / 100,
+    height,
+    ground: floors === 1 ? height - 0.8 : 3.4, // batas atas etalase; papan nama di atasnya
     sign: signs[id % signs.length],
     edges,
   };
