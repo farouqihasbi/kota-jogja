@@ -3,9 +3,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { project } from '../tools/geo.mjs';
 import { NEAR, buildGrid } from './collision.js';
 import { label, nearest } from './info.js';
+import { createLight } from './light.js';
 import { arrived, arrowAngle, distance, fare, nextDestination } from './orders.js';
 import { createPlayer } from './player.js';
-import { sunFor } from './sky.js';
 import { cityRings, dropPoint } from './world.js';
 import landmarkData from './landmarks.json';
 
@@ -16,27 +16,11 @@ renderer.setSize(innerWidth, innerHeight);
 document.body.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xaecbe8);
-scene.fog = new THREE.Fog(0xaecbe8, 300, 3500);
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, NEAR, 6000);
-const hemisphere = new THREE.HemisphereLight(0xdfeaff, 0x6b5a45, 1.4);
-const sun = new THREE.DirectionalLight(0xfff1d8, 2);
-sun.position.set(300, 800, 200);
-scene.add(hemisphere, sun);
-
-const NIGHT = new THREE.Color(0x0b1226);
-const DUSK = new THREE.Color(0xe89a62);
-const DAY = new THREE.Color(0xaecbe8);
+const light = createLight(renderer, scene);
 
 function setHour(hour) {
-  const { elevation, intensity } = sunFor(hour);
-  const east = Math.cos((Math.PI * (hour - 6)) / 12); // pagi dari timur, sore dari barat
-  sun.position.set(east * 600, Math.sin(THREE.MathUtils.degToRad(elevation)) * 800, 200);
-  sun.intensity = 2 * intensity;
-  hemisphere.intensity = 0.8 + 0.6 * intensity; // malam tetap cukup terang untuk berjalan
-  if (intensity < 0.5) scene.background.lerpColors(NIGHT, DUSK, intensity * 2);
-  else scene.background.lerpColors(DUSK, DAY, intensity * 2 - 1);
-  scene.fog.color.copy(scene.background);
+  light.setHour(hour, camera.position);
   $('hour-label').textContent = `${String(Math.floor(hour)).padStart(2, '0')}.${hour % 1 ? '30' : '00'}`;
 }
 
@@ -75,6 +59,12 @@ async function start() {
     fetchJson('data/massing.json'),
   ]);
   scene.add(gltf.scene, monuments.scene, becakModel.scene);
+  for (const model of [gltf.scene, monuments.scene, becakModel.scene]) {
+    model.traverse((part) => {
+      part.receiveShadow = true;
+      part.castShadow = !['roads', 'ground'].includes(part.name);
+    });
+  }
   const wheels = ['roda-kiri', 'roda-kanan', 'roda-belakang'].map((name) => becakModel.scene.getObjectByName(name));
   const grid = buildGrid(cityRings(massing, landmarks));
   const buttons = { becak: $('ride'), jalan: $('walk') };
@@ -144,10 +134,25 @@ async function start() {
   // Browser menolak mengunci ulang sesaat setelah Esc; klik kedua akan berhasil.
   for (const [mode, button] of Object.entries(buttons)) button.addEventListener('click', () => player.start(mode));
 
+  // Laptop yang kewalahan menurunkan ketajaman sedikit demi sedikit, bukan jadi patah-patah.
+  let frames = 0;
+  let elapsed = 0;
+  function keepSmooth(dt) {
+    if (dt > 0.2) return; // tab baru kembali atau baru dimuat
+    frames += 1;
+    elapsed += dt;
+    if (elapsed < 1) return;
+    const ratio = renderer.getPixelRatio();
+    if (frames / elapsed < 40 && ratio > 0.75) renderer.setPixelRatio(Math.max(0.75, ratio - 0.25));
+    frames = 0;
+    elapsed = 0;
+  }
+
   const timer = new THREE.Timer();
   renderer.setAnimationLoop((time) => {
     timer.update(time);
     const dt = timer.getDelta();
+    keepSmooth(dt);
     if (player.playing) {
       player.update(dt);
       if (player.mode === 'becak') updateOrder(dt);
@@ -169,10 +174,11 @@ async function start() {
       camera.near = clip;
       camera.updateProjectionMatrix();
     }
+    light.follow(player.position);
     renderer.render(scene, camera);
   });
 
-  if (import.meta.env.DEV) window.__game = { THREE, stops, get order() { return order; }, get earned() { return earned; }, scene, camera, renderer, player, massing, gltf, monuments };
+  if (import.meta.env.DEV) window.__game = { THREE, light, setHour, stops, get order() { return order; }, get earned() { return earned; }, scene, camera, renderer, player, massing, gltf, monuments };
 }
 
 start().catch((error) => {
