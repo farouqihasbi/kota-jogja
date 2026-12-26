@@ -74,3 +74,21 @@ test('assemble: bangunan bawah tanah tidak berdiri di atas jalan', () => {
   const { buildings } = assemble([{ type: 'way', id: 1, tags: { building: 'underground' }, geometry: closed }], []);
   assert.deepEqual(buildings.map((b) => [b.id, b.hidden]), [[0, true]]); // tetap di daftar supaya nomor lain tidak bergeser
 });
+
+test('assemble: jalan utama dan jalur lambat Margo Utomo', () => {
+  const way = (id, highway) => ({ type: 'way', id, tags: { highway }, geometry: [geo(-40, -330), geo(-50, -400)] });
+  const { roads } = assemble([way(199392395, 'secondary'), way(590301378, 'service'), way(1463961970, 'service')], []);
+  assert.deepEqual(roads.map((r) => [r.width, r.main]), [[7, true], [5, true], [5, true]]);
+});
+
+test('assemble: rel dipotong di sekitar perlintasan dan tidak menjadi jalan', () => {
+  const rail = (id, ...geometry) => ({ type: 'way', id, tags: { railway: 'rail' }, geometry });
+  const { roads, rails } = assemble([
+    rail(1, geo(-900, -750), geo(-100, -750), geo(300, -750)),
+    rail(2, geo(-900, -760), geo(-500, -760)),
+  ], []);
+  assert.equal(roads.length, 0);
+  assert.equal(rails.length, 1);
+  const xs = rails[0].map((p) => p[0]);
+  assert.ok(Math.abs(Math.min(...xs) + 330) < 0.1 && Math.abs(Math.max(...xs) - 130) < 0.1, xs.join());
+});

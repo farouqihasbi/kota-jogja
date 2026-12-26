@@ -1,32 +1,33 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { buildingHeight, project, toRing } from './geo.mjs';
-import { CIVIC, MAIN, RANGE, axisX } from './corridor.mjs';
+import { CIVIC, MAIN, RANGE, SLOW, axisX } from './corridor.mjs';
 import { separateSigns, shopOf } from './shops.mjs';
 
 const ROAD_WIDTH = { primary: 12, secondary: 10, tertiary: 8, residential: 5, footway: 2, path: 2 };
 const ON_FOOT = ['footway', 'path', 'pedestrian', 'steps'];
 // Di potongan yang dirinci, trotoar dibentuk street.json.
 const detailed = ([x, y]) => y < RANGE.north && y > -2470 && Math.abs(x - axisX(y)) < (y > CIVIC ? 24 : 160);
+const nearCrossing = ([x]) => x > -330 && x < 130; // rel yang terlihat dari perlintasan
 const SQUARE = 120382997; // pagar Alun-alun Utara
 
-// Bagian garis di luar potongan, dipotong tepat di batasnya.
-function outside(path) {
+// Bagian garis yang memenuhi `keep`, dipotong tepat di batasnya.
+function clip(path, keep) {
   const runs = [[]];
   path.forEach((p, i) => {
     const before = path[i - 1];
-    if (i && detailed(p) !== detailed(before)) {
+    if (i && keep(p) !== keep(before)) {
       let [a, b] = [before, p];
       for (let k = 0; k < 20; k += 1) {
         const middle = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-        if (detailed(middle) === detailed(before)) a = middle;
+        if (keep(middle) === keep(before)) a = middle;
         else b = middle;
       }
       const edge = a.map((v) => Math.round(v * 100) / 100);
-      if (detailed(p)) runs.at(-1).push(edge);
-      else runs.push([edge]);
+      if (keep(p)) runs.push([edge]);
+      else runs.at(-1).push(edge);
     }
-    if (!detailed(p)) runs.at(-1).push(p);
+    if (keep(p)) runs.at(-1).push(p);
   });
   return runs.filter((run) => run.length > 1);
 }
@@ -37,6 +38,7 @@ export function assemble(elements, places) {
   const buildings = [];
   const roads = [];
   const trees = [];
+  const rails = [];
   let square = [];
   for (const { id: way, tags, geometry: line, members, lat, lon } of elements) {
     const geometry = line ?? members?.find((m) => m.role === 'outer').geometry; // relasi: hanya tepi luarnya
@@ -52,19 +54,21 @@ export function assemble(elements, places) {
       buildings.push(building);
     } else if (tags?.natural === 'tree') trees.push(project(lat, lon).map((v) => Math.round(v * 100) / 100));
     else if (way === SQUARE) square = toRing(geometry);
-    else if (tags?.highway && geometry?.length > 1) {
+    else if ((tags?.highway || tags?.railway === 'rail') && geometry?.length > 1) {
       const path = geometry.map(({ lat, lon }) => project(lat, lon).map((v) => Math.round(v * 100) / 100));
-      if (MAIN.includes(way)) roads.push({ width: 7, path, main: true });
+      if (!tags.highway) rails.push(...clip(path, nearCrossing));
+      else if (MAIN.includes(way)) roads.push({ width: 7, path, main: true });
+      else if (SLOW.includes(way)) roads.push({ width: 5, path, main: true });
       else {
         const width = ROAD_WIDTH[tags.highway] ?? 4;
         // Di selatan, jalan servis melintasi plaza batu dan halaman, jadi ikut dibuang.
         const paved = ON_FOOT.includes(tags.highway) || (tags.highway === 'service' && path[0][1] < CIVIC);
-        for (const run of paved ? outside(path) : [path]) roads.push({ width, path: run });
+        for (const run of paved ? clip(path, (p) => !detailed(p)) : [path]) roads.push({ width, path: run });
       }
     }
   }
   separateSigns(buildings.filter((b) => b.shop));
-  return { buildings, roads, trees, square };
+  return { buildings, roads, rails, trees, square };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
