@@ -365,23 +365,23 @@ def monumen(rings, _):
     centre = ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2)
     ux, uy = 0.411, -0.911  # muka ke barat daya, ke arah simpang
     side = m.side((centre[0] - 14 * ux, centre[1] - 14 * uy), (centre[0] + 14 * ux, centre[1] + 14 * uy))
-    for k, (u, d) in enumerate(((0.5, 8.5), (2.0, 7.6), (3.4, 6.7))):  # undakan
+    for k, (u, d) in enumerate(((0.3, 5.2), (0.9, 4.6), (1.5, 4.0))):  # undakan
         side.box('andesit', u, 28 - u, -8, d, 0.35 * k, 0.35 * (k + 1))
     for s in (-1, 1):  # sayap relief merendah ke ujung
         inner, outer = 14 + s * 5.5, 14 + s * 13.2
-        side.slab('andesit', [(inner, 1.0), (outer, 1.0), (outer, 2.7), (inner, 3.9)], 0.6, 1.7)
-        side.slab('abu', [(inner + s * 0.6, 1.5), (outer - s * 0.6, 1.5), (outer - s * 0.6, 2.4), (inner + s * 0.6, 3.2)], 1.7, 1.76)
-    side.box('andesit', 8.4, 19.6, -4.5, 3.2, 1.05, 3.0)
-    side.box('andesit', 9.2, 18.8, -4.0, 2.4, 3.0, 4.7)
-    side.box('andesit', 11.0, 17.0, -3.4, 0.9, 4.7, 6.3)
-    side.box('andesit', 12.4, 15.6, -2.6, 0.2, 6.3, 6.8)
+        side.slab('andesit', [(inner, 1.0), (outer, 1.0), (outer, 3.3), (inner, 4.3)], 0.6, 1.7)
+        side.slab('abu', [(inner + s * 0.6, 1.5), (outer - s * 0.6, 1.5), (outer - s * 0.6, 2.9), (inner + s * 0.6, 3.6)], 1.7, 1.76)
+    side.box('andesit', 8.4, 19.6, -4.5, 3.2, 1.05, 3.4)
+    side.box('andesit', 9.2, 18.8, -4.0, 2.4, 3.4, 5.3)
+    side.box('andesit', 11.0, 17.0, -3.4, 0.9, 5.3, 7.1)
+    side.box('andesit', 12.4, 15.6, -2.6, 0.2, 7.1, 7.7)
     side.box('abu', 12.9, 15.1, 3.2, 3.26, 1.5, 2.7)
-    for u, d, z in ((9.9, 1.5, 4.7), (11.8, 1.6, 4.7), (14.0, 1.8, 4.7), (16.2, 1.6, 4.7), (18.1, 1.5, 4.7)):  # lima patung
+    for u, d, z in ((9.9, 1.5, 5.3), (11.8, 1.6, 5.3), (14.0, 1.8, 5.3), (16.2, 1.6, 5.3), (18.1, 1.5, 5.3)):  # lima patung
         m.add('andesit', squares(side, u, d, [(0.26, z), (0.2, z + 0.8), (0.3, z + 1.35), (0.1, z + 1.5)]))
         m.add('andesit', rg.Sphere(point(*side.at(u, d, z + 1.68)), 0.16).ToBrep())
         side.box('andesit', u + 0.2, u + 0.62, d, d + 0.12, z + 1.1, z + 1.22)
     half = [(0.32, 0.0), (0.4, 0.35), (1.3, 0.75), (1.5, 1.2), (1.2, 1.8), (0.72, 2.6), (0.3, 3.2), (0.0, 3.6)]
-    leaf = [(14 + u, 6.8 + z) for u, z in half] + [(14 - u, 6.8 + z) for u, z in half[-2::-1]]
+    leaf = [(14 + u, 7.7 + z) for u, z in half] + [(14 - u, 7.7 + z) for u, z in half[-2::-1]]
     side.slab('andesit', leaf, -1.5, -0.9)  # gunungan
     return m.parts
 
@@ -417,19 +417,19 @@ def masjid(rings, _):
     front = m.side((-442.7, -2338.2), (-441.8, -2325.4))
     c, end = 6.9, front.length
     for u0, u1 in ((0.6, c - 1.5), (c + 1.5, end - 0.6)):
-        front.box('krem', u0, u1, -10.4, 0, 0, 4.0)
-    front.box('krem', c - 1.5, c + 1.5, -10.4, 0, 3.4, 4.0)
+        front.box('krem', u0, u1, -10.4, 0, 0, 3.4)
+    front.box('krem', c - 1.5, c + 1.5, -10.4, 0, 2.9, 3.4)
     for s in (-1, 1):
-        front.box('putih', c + s * 4.9 - 0.7, c + s * 4.9 + 0.7, 0, 0.7, 0, 4.1)
-        front.box('putih', c + s * 1.75 - 0.25, c + s * 1.75 + 0.25, 0, 0.5, 0, 3.4)
-        front.plate('hijau', [(c + s * 2.1, 0.3), (c + s * 4.0, 0.3), (c + s * 4.0, 2.9), (c + s * 2.1, 2.9)], 0.04)
-    arch = lambda r, base: [(c - r, base), (c + r, base)] + [(c + r * math.cos(k * math.pi / 14), 4.6 + r * math.sin(k * math.pi / 14) * 0.82) for k in range(15)]
-    front.slab('putih', arch(4.6, 3.7), -0.9, 0.3)
-    front.slab('krem', arch(4.05, 4.0), 0.3, 0.36)
-    ring = [(c + 1.2 * math.cos(k * math.pi / 10), 5.95 + 1.2 * math.sin(k * math.pi / 10)) for k in range(20)]
+        front.box('putih', c + s * 4.9 - 0.7, c + s * 4.9 + 0.7, 0, 0.7, 0, 3.5)
+        front.box('putih', c + s * 1.75 - 0.25, c + s * 1.75 + 0.25, 0, 0.5, 0, 2.9)
+        front.plate('hijau', [(c + s * 2.1, 0.3), (c + s * 4.0, 0.3), (c + s * 4.0, 2.5), (c + s * 2.1, 2.5)], 0.04)
+    arch = lambda r, base: [(c - r, base), (c + r, base)] + [(c + r * math.cos(k * math.pi / 14), 3.4 + r * math.sin(k * math.pi / 14)) for k in range(15)]
+    front.slab('putih', arch(3.2, 2.95), -0.9, 0.3)
+    front.slab('krem', arch(2.8, 3.15), 0.3, 0.36)
+    ring = [(c + 0.95 * math.cos(k * math.pi / 10), 4.7 + 0.95 * math.sin(k * math.pi / 10)) for k in range(20)]
     front.slab('emas', ring, 0.36, 0.44)
-    front.plate('kaca', [(c + (u - c) * 0.6, 5.95 + (z - 5.95) * 0.6) for u, z in ring], 0.46)
-    m.roof(front.quad(0.6, end - 0.6, -10.4, -0.9), 4.0, 6.6, 5.0, over=0.5, colour='merah')
+    front.plate('kaca', [(c + (u - c) * 0.6, 4.7 + (z - 4.7) * 0.6) for u, z in ring], 0.46)
+    m.roof(front.quad(0.6, end - 0.6, -10.4, -0.9), 3.4, 5.4, 5.0, over=0.5, colour='merah')
     for ring in rings[2:4]:  # tembok berlubang
         m.prism('putih', ring, 0, 1.75)
         m.prism('putih', shrink(ring, -0.12), 1.75, 1.92)
@@ -442,14 +442,14 @@ def masjid(rings, _):
     hall, porch = rings[4], rings[5]
     m.prism('putih', hall, 0, 4.6)
     base = [(-550.2, -2342.4), (-523.2, -2343.6), (-520.8, -2302.6), (-548.0, -2300.8)]
-    m.roof(base, 4.6, 8.4, 6.2, over=1.2, colour='merah')
-    m.prism('krem', shrink(base, 6.0), 8.2, 9.2, cap=False)
-    m.roof(shrink(base, 6.0), 9.2, 13.0, 4.2, over=1.0, colour='merah')
+    m.roof(base, 4.6, 9.8, 6.2, over=1.2, colour='merah')
+    m.prism('krem', shrink(base, 6.0), 9.5, 10.8, cap=False)
+    m.roof(shrink(base, 6.0), 10.8, 15.8, 4.2, over=1.0, colour='merah')
     neck = shrink(base, 9.9)
-    m.prism('krem', neck, 12.8, 13.8, cap=False)
-    m.roof(neck, 13.8, 17.4, narrow(neck), over=0.9, colour='merah')
+    m.prism('krem', neck, 15.5, 16.8, cap=False)
+    m.roof(neck, 16.8, 21.2, narrow(neck), over=0.9, colour='merah')
     x, y = sum(p[0] for p in base) / 4, sum(p[1] for p in base) / 4
-    m.add('emas', cylinder(x, y, 17.3, 18.8, 0.16), rg.Sphere(point(x, y, 18.0), 0.35).ToBrep())
+    m.add('emas', cylinder(x, y, 21.1, 22.6, 0.16), rg.Sphere(point(x, y, 21.8), 0.35).ToBrep())
     m.prism('abu', porch, 0, 0.7)
     terrace = [(-519.0, -2343.4), (-498.4, -2345.0), (-495.9, -2307.8), (-517.4, -2306.2)]
     for (ax, ay), (bx, by) in zip(terrace, terrace[1:] + terrace[:1]):

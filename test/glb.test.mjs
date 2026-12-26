@@ -113,7 +113,7 @@ test('landmarks.glb: semua ikon ada, setinggi foto, dan di tempatnya', () => {
   const heights = {
     'gapura-ketandan': [8, 9], beringharjo: [10, 12], 'teras-malioboro': [15, 18], ngejaman: [3.3, 3.9],
     vredeburg: [7, 21], 'gedung-agung': [12, 15], bni: [18, 21], 'bank-indonesia': [17, 21], 'kantor-pos': [12, 15],
-    monumen: [8, 11], pangurakan: [5, 7], 'masjid-gedhe': [16, 20], 'siti-hinggil': [10, 14],
+    monumen: [11, 12], pangurakan: [5, 7], 'masjid-gedhe': [21, 24], 'siti-hinggil': [10, 14],
   };
   const icons = JSON.parse(readFileSync('src/icons.json', 'utf8'));
   assert.deepEqual(icons.map((i) => i.key), Object.keys(heights));

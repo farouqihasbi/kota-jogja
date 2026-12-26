@@ -69,7 +69,7 @@ function kerb(square, roads, step) {
 
 // Calon perabot selain pola trotoar: [jenis, [x, y, arah]].
 export function extras(square, roads) {
-  const edge = kerb(square, roads, 2);
+  const edge = kerb(square, roads, 2).map((place) => (Math.hypot(place[0] + 420, place[1] + 2331.5) < 11 ? null : place)); // depan gapura masjid tetap terbuka
   const row = (kind, [ax, ay], [bx, by], step, heading, gap = Infinity) => Array.from(
     { length: Math.floor(Math.hypot(bx - ax, by - ay) / step) + 1 },
     (_, k) => (k % gap === gap - 1 ? null : [kind, [
@@ -77,9 +77,9 @@ export function extras(square, roads) {
   ).filter(Boolean);
   return [
     ...BANYANS.map((ring) => ['beringin', [...middle(ring), 1]]),
-    ...edge.filter((_, k) => k % 14 === 0).map((place) => ['lampu', place]),
-    ...edge.filter((_, k) => k % 14 > 2 && k % 14 < 7).map((place) => ['bola', place]),
-    ...edge.filter((_, k) => k % 14 === 10).map((place) => ['bangku', place]),
+    ...edge.filter((place, k) => place && k % 14 === 0).map((place) => ['lampu', place]),
+    ...edge.filter((place, k) => place && k % 14 > 2 && k % 14 < 7).map((place) => ['bola', place]),
+    ...edge.filter((place, k) => place && k % 14 === 10).map((place) => ['bangku', place]),
     ...row('bola', [-246, -2056.2], [-112, -2060], 1.7, 0, 5), // depan Kantor Pos dan Bank Indonesia
     ...row('lampu', [-240, -2057.6], [-120, -2061], 24, 0),
     ...row('bangku', [-212, -1897], [-212, -1870], 9, 4.7), // plaza Vredeburg

@@ -132,6 +132,15 @@ Daftar ini ditulis sebelum potongan Ketandan–Ngejaman dirinci. Di potongan itu
 - **Muka Pasar Beringharjo tidak ada di OSM**, baik sebagai way maupun relasi. Tapaknya sekarang dibuat tangan di `src/icons.json`; ukurannya perkiraan.
 - **Gedung BNI hanya ada sebagai relasi** (6264058), dan gim hanya membaca way. Perlu dibuat tangan juga di tahap Titik Nol.
 
+## Ukuran perkiraan di ruas selatan
+
+Tapak, pagar, dan 95 pohon berasal dari OpenStreetMap. Yang berikut diperkirakan dari foto, jadi bisa meleset beberapa meter:
+
+- **Tinggi gedung:** BNI 21 m, Bank Indonesia 20 m, Kantor Pos 14 m, monumen 11 m, atap Masjid Gedhe 23 m, gapuranya 6,6 m, gapura Pangurakan 6 m.
+- **Bidang plaza batu, letak lampu, bola batu, dan bangku** dari Titik Nol sampai alun-alun.
+- **Empat bangsal kecil antara Pagelaran dan Siti Hinggil:** tapaknya dari OSM, bentuk pendoponya tebakan.
+- **Gerbang alun-alun dibuka** supaya becak bisa menyeberang. Di foto, pagarnya rapat.
+
 ## Yang belum terjawab
 
 - **Margo Utomo dan fasad barat Malioboro**: fotonya terlalu sedikit untuk meniru toko satu per satu.
