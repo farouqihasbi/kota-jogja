@@ -2,9 +2,10 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const URL_ = process.env.OVERPASS_URL ?? 'https://overpass-api.de/api/interpreter';
-// shortcut: relasi multipolygon diabaikan; tambahkan bila ada gedung besar yang hilang.
+// shortcut: relasi multipolygon lain diabaikan; tambahkan bila ada gedung besar yang hilang.
+// Selain bangunan dan jalan: gedung BNI, pagar alun-alun, dan pohon dari Ngejaman sampai Keraton.
 const query = `[out:json][timeout:90][bbox:-7.8130,110.3600,-7.7800,110.3700];
-(way[building]; way[highway];);
+(way[building]; way[highway]; rel(6264058); way(120382997); node[natural=tree](-7.8052,110.3625,-7.7993,110.3662););
 out geom;`;
 
 export function checkReply(text) {

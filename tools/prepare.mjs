@@ -1,13 +1,14 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { buildingHeight, project, toRing } from './geo.mjs';
-import { MAIN, RANGE, axisX } from './corridor.mjs';
+import { CIVIC, MAIN, RANGE, axisX } from './corridor.mjs';
 import { separateSigns, shopOf } from './shops.mjs';
 
 const ROAD_WIDTH = { primary: 12, secondary: 10, tertiary: 8, residential: 5, footway: 2, path: 2 };
 const ON_FOOT = ['footway', 'path', 'pedestrian', 'steps'];
 // Di potongan yang dirinci, trotoar dibentuk street.json.
-const detailed = ([x, y]) => y < RANGE.north && y > RANGE.south - 10 && Math.abs(x - axisX(y)) < 24;
+const detailed = ([x, y]) => y < RANGE.north && y > -2470 && Math.abs(x - axisX(y)) < (y > CIVIC ? 24 : 110);
+const SQUARE = 120382997; // pagar Alun-alun Utara
 
 // Bagian garis di luar potongan, dipotong tepat di batasnya.
 function outside(path) {
@@ -35,7 +36,10 @@ export function assemble(elements, places) {
   const hidden = new Set(places.flatMap((l) => l.excludeWays));
   const buildings = [];
   const roads = [];
-  for (const { id: way, tags, geometry } of elements) {
+  const trees = [];
+  let square = [];
+  for (const { id: way, tags, geometry: line, members, lat, lon } of elements) {
+    const geometry = line ?? members?.find((m) => m.role === 'outer').geometry; // relasi: hanya tepi luarnya
     if (tags?.building) {
       const ring = toRing(geometry);
       if (!ring) continue;
@@ -46,7 +50,9 @@ export function assemble(elements, places) {
       const shop = shopOf(building, tags);
       if (shop) Object.assign(building, { height: shop.height, shop });
       buildings.push(building);
-    } else if (tags?.highway && geometry?.length > 1) {
+    } else if (tags?.natural === 'tree') trees.push(project(lat, lon).map((v) => Math.round(v * 100) / 100));
+    else if (way === SQUARE) square = toRing(geometry);
+    else if (tags?.highway && geometry?.length > 1) {
       const path = geometry.map(({ lat, lon }) => project(lat, lon).map((v) => Math.round(v * 100) / 100));
       if (MAIN.includes(way)) roads.push({ width: 7, path, main: true });
       else {
@@ -56,7 +62,7 @@ export function assemble(elements, places) {
     }
   }
   separateSigns(buildings.filter((b) => b.shop));
-  return { buildings, roads };
+  return { buildings, roads, trees, square };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -64,5 +70,5 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const massing = assemble(read('data/osm.json').elements, [...read('src/landmarks.json'), ...read('src/icons.json')]);
   mkdirSync('public/data', { recursive: true });
   writeFileSync('public/data/massing.json', JSON.stringify(massing));
-  console.log(`bangunan ${massing.buildings.length}, jalan ${massing.roads.length}`);
+  console.log(`bangunan ${massing.buildings.length}, jalan ${massing.roads.length}, pohon ${massing.trees.length}`);
 }

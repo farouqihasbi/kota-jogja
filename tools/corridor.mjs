@@ -1,12 +1,15 @@
-// Sumbu Malioboro-Margo Mulyo, dari way OSM 357658484 dan 141322063 (meter peta).
-export const MAIN = [357658484, 141322063];
+// Sumbu Malioboro-Margo Mulyo-Pangurakan dari garis tengah jalan OSM (meter peta).
+export const MAIN = [357658484, 141322063, 1344741176, 1464267310, 141322062, 895690598];
 const AXIS = [
   [-100, -799], [-121, -966], [-135, -1076], [-157, -1255], [-179, -1431], [-186, -1487],
-  [-200, -1606], [-213, -1707], [-220, -1760], [-230, -1833], [-235, -1872], [-247, -1974],
+  [-200, -1606], [-213, -1707], [-220, -1760], [-230, -1833], [-235, -1872], [-247.3, -1974.1],
+  [-251.4, -2006.9], [-252.9, -2018.8], [-255.7, -2041.7], [-258, -2059.2], [-259.3, -2069.7], [-262.9, -2098],
+  [-265.9, -2121.3], [-270.4, -2156.5], [-276.8, -2206],
 ];
 
 // Potongan yang sudah dirinci; diperluas di tahap berikutnya.
-export const RANGE = { north: -1400, south: -1840 };
+export const RANGE = { north: -1400, south: -2200 };
+export const CIVIC = -1840; // di selatan Ngejaman gedung lembaga, bukan toko
 
 function segment(y) {
   const i = AXIS.findIndex(([, south]) => y >= south);

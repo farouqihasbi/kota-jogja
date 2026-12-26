@@ -35,7 +35,9 @@
     "lon": 110.364258,
     "story": "Bangsal besar di sisi utara Keraton, menghadap Alun-alun Utara.",
     "excludeWays": [
-      337341514
+      337341514,
+      337341516,
+      337341517
     ],
     "solidHalfSize": 0,
     "drop": {

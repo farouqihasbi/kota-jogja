@@ -6,6 +6,7 @@ import { cityRings, dropPoint } from '../src/world.js';
 import { RANGE, at, axisX, heading } from './corridor.mjs';
 
 const PERIOD = 20;
+const CLOCK = -1840; // Ngejaman
 // Dalam tiap 20 m: [jenis, jarak dari sumbu, letak]. 14-20 m dibiarkan kosong untuk becak naik turun trotoar.
 const PATTERN = [
   ['bak', 4.6, 3], ['bola', 4.4, 8], ['bola', 4.4, 9.5], ['bola', 4.4, 11], ['bola', 4.4, 12.5],
@@ -93,7 +94,7 @@ export function layout(massing, landmarks, icons) {
   const drops = landmarks.map(dropPoint);
   const lanes = massing.roads.filter((r) => !r.main && r.path.some(([x, y]) => (
     y < RANGE.north + 10 && y > RANGE.south - 10 && Math.abs(x - axisX(y)) < 25)));
-  const clock = at(-8, RANGE.south);
+  const clock = at(-8, CLOCK);
   const views = [-1751, -1607]; // muka Beringharjo dan gapura Ketandan tetap terlihat dari jalan
   const props = { bak: [], bangku: [], becak: [], bola: [], lampu: [], papan: [], pohon: [] };
   const facing = (side, y) => round((heading(y) + side * (Math.PI / 2)) % (2 * Math.PI)); // menghadap jalan
@@ -119,7 +120,7 @@ export function layout(massing, landmarks, icons) {
     }
   }
   put('papan', 1, 5.2, RANGE.north - 16);
-  put('papan', -1, 5.2, RANGE.south + 14);
+  put('papan', -1, 5.2, CLOCK + 14);
   for (let k = 0; k < 14; k += 1) { // lingkaran bola batu di Ngejaman, kecuali yang jatuh di jalan
     const a = (k * Math.PI) / 7;
     const [x, y] = [clock[0] + 4.4 * Math.cos(a), clock[1] + 4.4 * Math.sin(a)];
@@ -132,7 +133,7 @@ export function layout(massing, landmarks, icons) {
     solid,
     walks: [strip(2.9, 24), strip(-2.9, -24)], // masuk ke bawah aspal: garis jalan OSM menyimpang sampai 0,3 m dari sumbu,
     guides: [strip(8.85, 9.15), strip(-9.65, -9.35)],
-    signs: [...massing.buildings.filter((b) => b.shop).map(shopSign), ...placeSigns(icons, props.papan)],
+    signs: [...massing.buildings.filter((b) => b.shop?.sign).map(shopSign), ...placeSigns(icons, props.papan)],
   };
 }
 

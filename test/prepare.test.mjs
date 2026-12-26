@@ -46,3 +46,25 @@ test('assemble: garis trotoar dipotong di batas potongan, tidak disambung lurus'
   assert.equal(roads.length, 2);
   for (const { path } of roads) assert.ok(Math.abs(Math.min(...path.map((p) => p[1])) + 1400) < 0.1, JSON.stringify(path));
 });
+
+const geo = (x, y) => ({ lat: -7.7829099 + y / 110574, lon: 110.3670713 + x / 110292 });
+
+test('assemble: gedung dari relasi, pohon, dan pagar alun-alun', () => {
+  const outer = [geo(-300, -2050), geo(-280, -2050), geo(-280, -2080), geo(-300, -2050)];
+  const { buildings, roads, trees, square } = assemble([
+    { type: 'node', id: 1, tags: { natural: 'tree' }, lat: geo(-240, -1950).lat, lon: geo(-240, -1950).lon },
+    { type: 'way', id: 120382997, tags: { barrier: 'fence' }, geometry: [geo(-390, -2210), geo(-170, -2230), geo(-200, -2460), geo(-390, -2210)] },
+    { type: 'relation', id: 6264058, tags: { building: 'yes', name: 'BNI' }, members: [{ role: 'inner', geometry: [] }, { role: 'outer', geometry: outer }] },
+  ], []);
+  assert.deepEqual(buildings.map((b) => [b.way, b.name, b.ring.length]), [[6264058, 'BNI', 3]]);
+  assert.equal(roads.length, 0);
+  assert.equal(trees.length, 1);
+  assert.ok(Math.hypot(trees[0][0] + 240, trees[0][1] + 1950) < 0.1);
+  assert.equal(square.length, 3);
+});
+
+test('assemble: garis pejalan kaki di plaza selatan tidak digambar sebagai aspal', () => {
+  const way = (highway) => ({ type: 'way', id: 1, tags: { highway }, geometry: [geo(-200, -1915), geo(-160, -1916)] });
+  assert.equal(assemble([way('footway')], []).roads.length, 0);
+  assert.equal(assemble([way('service')], []).roads.length, 1);
+});

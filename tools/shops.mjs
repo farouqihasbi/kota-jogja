@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { RANGE, axisX, heading } from './corridor.mjs';
+import { CIVIC, RANGE, axisX, heading } from './corridor.mjs';
 
 const { signs, fromPhotos } = JSON.parse(readFileSync(new URL('./shops.json', import.meta.url), 'utf8'));
 // Di foto, dinding putih dan krem mendominasi.
@@ -30,22 +30,23 @@ export function shopOf({ id, way, ring, hidden }, tags) {
   const edges = frontEdges(ring);
   if (!edges.length) return null;
 
+  const civic = y < CIVIC;
   const photo = fromPhotos[way] ?? {};
   const measured = parseFloat(tags.height);
   const levels = parseFloat(tags['building:levels']);
   const floors = photo.floors
-    ?? (levels > 0 ? Math.round(levels) : measured > 0 ? Math.max(1, Math.round(measured / FLOOR)) : 2);
-  const height = measured > 0 ? measured : Math.round(floors * FLOOR * 100) / 100;
+    ?? (levels > 0 ? Math.round(levels) : measured > 0 ? Math.max(1, Math.round(measured / FLOOR)) : civic ? 1 : 2);
+  const height = photo.height ?? (measured > 0 ? measured : Math.round(floors * FLOOR * 100) / 100);
   const pick = id % 20;
   return {
-    style: floors >= 4 ? 'besar' : pick < 9 ? 'pecinan' : pick < 13 ? 'indis' : 'modern',
+    style: floors >= 4 ? 'besar' : civic ? 'limasan' : pick < 9 ? 'pecinan' : pick < 13 ? 'indis' : 'modern',
     wall: WALLS[id % WALLS.length],
     accent: ACCENTS[id % ACCENTS.length],
     ...photo,
     floors,
     height,
     ground: floors === 1 ? height - 0.8 : 3.4, // batas atas etalase; papan nama di atasnya
-    sign: signs[id % signs.length],
+    sign: civic ? null : signs[id % signs.length],
     edges,
   };
 }
@@ -53,7 +54,7 @@ export function shopOf({ id, way, ring, hidden }, tags) {
 // Toko bersebelahan tidak boleh memakai papan nama yang sama.
 export function separateSigns(shops) {
   for (const side of [-1, 1]) {
-    const row = shops.filter(({ ring: [[x, y]] }) => Math.sign(x - axisX(y)) === side)
+    const row = shops.filter(({ shop, ring: [[x, y]] }) => shop.sign && Math.sign(x - axisX(y)) === side)
       .sort((a, b) => middleY(b.ring) - middleY(a.ring));
     row.slice(1).forEach(({ shop }, i) => {
       if (shop.sign === row[i].shop.sign) shop.sign = signs[(signs.indexOf(shop.sign) + 1) % signs.length];

@@ -87,7 +87,7 @@ test('turun dari becak di samping perabot tidak pernah terjebak di dalamnya', ()
 });
 
 test('tiap toko punya satu papan nama di luar dinding dan menghadap jalan', () => {
-  const shops = massing.buildings.filter((b) => b.shop);
+  const shops = massing.buildings.filter((b) => b.shop?.sign);
   const signs = street.signs.filter((s) => s.shop !== undefined);
   assert.deepEqual(signs.map((s) => s.shop).sort((a, b) => a - b), shops.map((b) => b.id));
   for (const sign of signs) {
