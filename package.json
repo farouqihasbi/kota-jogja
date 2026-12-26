@@ -1,0 +1,20 @@
+{
+  "name": "scratch-2026-12-26-c7d7e7",
+  "version": "1.0.0",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "node --test",
+    "data": "node tools/fetch-osm.mjs && node tools/prepare.mjs",
+    "dev": "vite"
+  },
+  "type": "module",
+  "private": "true",
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  }
+}

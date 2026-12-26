@@ -1,0 +1,11 @@
+[
+  { "key": "tugu", "name": "Tugu Pal Putih", "lat": -7.7829099, "lon": 110.3670713,
+    "story": "Dibangun sekitar 1755 pada masa Sultan Hamengku Buwono I. Bentuk aslinya runtuh oleh gempa 1867; bentuk sekarang diresmikan 1889.",
+    "excludeWays": [], "solidHalfSize": 2 },
+  { "key": "stasiun", "name": "Stasiun Yogyakarta", "lat": -7.7892387, "lon": 110.3634648,
+    "story": "Stasiun Yogyakarta, dibuka 1887. Warga menyebutnya Stasiun Tugu.",
+    "excludeWays": [], "solidHalfSize": 0 },
+  { "key": "pagelaran", "name": "Bangsal Pagelaran", "lat": -7.8054039, "lon": 110.364258,
+    "story": "Bangsal besar di sisi utara Keraton, menghadap Alun-alun Utara.",
+    "excludeWays": [337341514], "solidHalfSize": 0 }
+]
