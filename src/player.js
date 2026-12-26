@@ -29,8 +29,8 @@ export function createPlayer(camera, domElement, grid, onPlaying) {
   camera.rotation.set(0, Math.PI, 0); // menghadap selatan, ke Malioboro
 
   addEventListener('keydown', (event) => {
-    if (!KEYS.includes(event.code)) return;
-    if (playing) event.preventDefault();
+    if (!playing || !KEYS.includes(event.code)) return;
+    event.preventDefault();
     if (event.code === 'KeyF' && !event.repeat) flying = !flying;
     down.add(event.code);
   });

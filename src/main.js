@@ -4,6 +4,7 @@ import { project } from '../tools/geo.mjs';
 import { buildGrid } from './collision.js';
 import { label, nearest } from './info.js';
 import { createPlayer } from './player.js';
+import { sunFor } from './sky.js';
 import landmarkData from './landmarks.json';
 
 const $ = (id) => document.getElementById(id);
@@ -20,6 +21,25 @@ const hemisphere = new THREE.HemisphereLight(0xdfeaff, 0x6b5a45, 1.4);
 const sun = new THREE.DirectionalLight(0xfff1d8, 2);
 sun.position.set(300, 800, 200);
 scene.add(hemisphere, sun);
+
+const NIGHT = new THREE.Color(0x0b1226);
+const DUSK = new THREE.Color(0xe89a62);
+const DAY = new THREE.Color(0xaecbe8);
+
+function setHour(hour) {
+  const { elevation, intensity } = sunFor(hour);
+  const east = Math.cos((Math.PI * (hour - 6)) / 12); // pagi dari timur, sore dari barat
+  sun.position.set(east * 600, Math.sin(THREE.MathUtils.degToRad(elevation)) * 800, 200);
+  sun.intensity = 2 * intensity;
+  hemisphere.intensity = 0.8 + 0.6 * intensity; // malam tetap cukup terang untuk berjalan
+  if (intensity < 0.5) scene.background.lerpColors(NIGHT, DUSK, intensity * 2);
+  else scene.background.lerpColors(DUSK, DAY, intensity * 2 - 1);
+  scene.fog.color.copy(scene.background);
+  $('hour-label').textContent = `${String(Math.floor(hour)).padStart(2, '0')}.${hour % 1 ? '30' : '00'}`;
+}
+
+$('hour').addEventListener('input', (event) => setHour(Number(event.target.value)));
+setHour(Number($('hour').value)); // browser bisa mengingat posisi slider saat muat ulang
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
