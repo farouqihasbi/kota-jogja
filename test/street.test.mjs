@@ -8,7 +8,8 @@ import { cityRings, dropPoint } from '../src/world.js';
 import { RANGE, at, axisX } from '../tools/corridor.mjs';
 import { shelves } from '../src/patterns.js';
 import { plant } from '../src/street.js';
-import { layout, lineDistance } from '../tools/street.mjs';
+import { lineDistance } from '../tools/geo.mjs';
+import { layout } from '../tools/street.mjs';
 import { findRoute, ride } from './driver.mjs';
 
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
@@ -161,9 +162,9 @@ test('pagar alun-alun menahan becak, kecuali di empat gerbangnya', () => {
       if (!blocked(grid, x, y, BECAK_RADIUS) && !gates.some(([gx, gy]) => Math.hypot(gx - x, gy - y) < 10)) gates.push([x, y]);
     }
   });
-  assert.equal(gates.length, 4, JSON.stringify(gates));
+  assert.equal(gates.length, 4, `${gates.length} celah`);
   // Lurus dari ujung Pangurakan ke depan Pagelaran, lewat di antara dua beringin.
-  const route = findRoute(grid, [-278, -2211], (x, y) => Math.hypot(x + 310, y + 2450) < 2, 1, 1.2, 60);
+  const route = findRoute(grid, [-278, -2211], (x, y) => Math.hypot(x + 310, y + 2450) < 2, 1, 1.4, 60);
   assert.ok(route, 'lapangan tidak bisa diseberangi');
 });
 

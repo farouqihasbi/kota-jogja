@@ -6,7 +6,7 @@ import Rhino.Geometry as rg
 
 import objio
 from icons import quality
-from landmarks import box, cylinder, loft, mesh_of, point
+from landmarks import box, cylinder, face, loft, mesh_of, point
 
 
 def turned(profile):
@@ -89,9 +89,28 @@ def papan():
     return {'hitam': post, 'hijau': boards}
 
 
+def beringin():
+    """Batang gemuk berakar gantung; tajuknya disebar di blender/export.py."""
+    wood = [tube([(0, 0, 0), (0, 0, 1.5), (0, 0, 3.2), (0.1, 0, 5.0)], 0.75, 0.45, sections=5)]
+    for k in range(7):
+        a = k * 2 * math.pi / 7
+        x, y = math.cos(a), math.sin(a)
+        wood.append(tube([(0.3 * x, 0.3 * y, 2.4), (1.8 * x, 1.8 * y, 4.3), (4.0 * x, 4.0 * y, 6.0 + 0.5 * (k % 3))], 0.32, 0.1, sections=5))
+        wood.append(tube([(0.95 * x, 0.95 * y, -0.05), (0.7 * x, 0.7 * y, 1.4), (0.75 * x, 0.75 * y, 3.3)], 0.13, 0.07, sections=4))
+    return {'batang': wood}
+
+
+def pagar():
+    """Panel 3 m: satu tiang putih di ujung kiri dan jeruji besi hitam."""
+    white = [box(-1.66, -1.34, -0.16, 0.16, -0.05, 1.7), box(-1.72, -1.28, -0.22, 0.22, 1.7, 1.8)]
+    iron = [box(-1.34, 1.36, -0.02, 0.02, z, z + 0.05) for z in (0.25, 1.35)]
+    iron += [face((x - 0.014, 0, 0.1), (x + 0.014, 0, 0.1), (x + 0.014, 0, 1.55), (x - 0.014, 0, 1.55)) for x in [-1.18 + k * 0.236 for k in range(11)]]
+    return {'putih': white, 'hitam': iron}
+
+
 def write(out_path):
     items = []
-    for build in (lampu, bangku, bola, bak, pohon, papan):
+    for build in (lampu, bangku, bola, bak, pohon, papan, beringin, pagar):
         parts = build()
         items += [(u'%s-%s' % (build.__name__, colour), mesh_of(parts[colour], quality(80))) for colour in sorted(parts)]
     objio.write_obj(out_path, items)

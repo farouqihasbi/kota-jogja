@@ -2,7 +2,7 @@ import {
   AdditiveBlending, BufferAttribute, BufferGeometry, CircleGeometry, Color, Group, InstancedMesh, DoubleSide, Matrix4, Mesh,
   MeshBasicMaterial, MeshLambertMaterial, MeshStandardMaterial, Quaternion, Shape, ShapeGeometry, Vector2, Vector3,
 } from 'three';
-import { ASPHALT, SIGNS, STONE, asphalt, leaves, pool, signAtlas, stone } from './patterns.js';
+import { ASPHALT, SIGNS, STONE, asphalt, grass, leaves, pool, sand, signAtlas, stone } from './patterns.js';
 
 const CHUNK = 110; // m; potongan di luar pandangan tidak ikut digambar
 const PEOPLE = ['pengayuh', 'penumpang']; // becak mangkal kosong
@@ -44,13 +44,24 @@ function flat(rings, height, material) {
   return mesh;
 }
 
-function pave({ walks, guides }) {
-  const paving = stone();
-  paving.repeat.setScalar(1 / STONE);
+function pave({ walks, guides, grounds }) {
+  const [paving, plaza, setts] = [stone(), stone(35, 58), stone(210, 47)];
   const [[x1, y1], [x2, y2]] = [walks[0][0], walks[0][walks[0].length / 2 - 1]];
-  paving.rotation = Math.atan2(y1 - y2, x1 - x2) - Math.PI / 2; // nat batu sejajar jalan
+  for (const texture of [paving, plaza, setts]) {
+    texture.repeat.setScalar(1 / STONE);
+    texture.rotation = Math.atan2(y1 - y2, x1 - x2) - Math.PI / 2; // nat batu sejajar jalan
+  }
+  const [dunes, lawn] = [sand(), grass()];
+  for (const texture of [dunes, lawn]) texture.repeat.setScalar(1 / ASPHALT);
   return [
     flat(walks, -0.02, new MeshStandardMaterial({ map: paving, roughness: 0.85 })),
+    flat(grounds.batu, -0.1, new MeshStandardMaterial({ map: plaza, roughness: 0.85 })),
+    flat(grounds.pasir, -0.02, new MeshStandardMaterial({ map: dunes, roughness: 1 })),
+    flat(grounds.rumput, -0.02, new MeshStandardMaterial({ map: lawn, roughness: 1 })),
+    // Menempel di aspal; polygonOffset menjaganya tetap di atas tanpa berkedip.
+    flat(grounds.simpang, 0.056, new MeshStandardMaterial({
+      map: setts, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8,
+    })),
     flat(guides, 0.005, new MeshStandardMaterial({ color: 0xb9b19c, roughness: 0.9 })),
   ];
 }
@@ -129,7 +140,7 @@ function texturedRoads(city) {
   });
 }
 
-export function createStreet({ props, becak, shops, city }, street) {
+export function createStreet({ props, becak, shops, city, monuments }, street) {
   const group = new Group();
   const glow = []; // [material, terang malam]
   const named = (root, name) => {
@@ -140,16 +151,18 @@ export function createStreet({ props, becak, shops, city }, street) {
   // Lembar daun saling menutupi berlapis-lapis, jadi tiap pikselnya harus murah.
   const leaf = new MeshLambertMaterial({ color: 0xc4c6a2, map: leaves(), alphaTest: 0.4, side: DoubleSide });
   props.traverse((part) => { if (part.material?.name === 'daun') part.material = leaf; });
-  glow.push([named(props, 'cahaya'), 4], [named(shops, 'etalase'), 1.3], [named(shops, 'kaca'), 0.8]);
+  glow.push([named(props, 'cahaya'), 4], [named(shops, 'etalase'), 1.3], [named(shops, 'kaca'), 0.8],
+    [named(monuments, 'cahaya'), 4], [named(monuments, 'kaca'), 0.35], [named(monuments, 'putih'), 0.1]); // gedung lembaga disorot lampu
   for (const [material] of glow) material.emissive.copy(LAMP);
   lightByShop(named(shops, 'etalase'), 0.8);
   lightByShop(named(shops, 'kaca'), 0.4);
   texturedRoads(city);
   for (const name of WALLS) weather(named(shops, name));
+  for (const name of ['putih', 'krem', 'genteng']) weather(named(monuments, name));
 
   for (const [kind, places] of Object.entries(street.props)) {
     const template = kind === 'becak' ? becak : props.getObjectByName(kind);
-    group.add(...plant(template, places, kind === 'pohon'));
+    group.add(...plant(template, places, ['pohon', 'beringin'].includes(kind)));
   }
   group.add(...pave(street));
   const signs = hangSigns(street.signs);

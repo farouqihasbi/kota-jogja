@@ -99,12 +99,14 @@ TOKO = {
 PROPS = {
     'hijau': ((0.012, 0.09, 0.06), 0.45), 'cahaya': ((0.75, 0.7, 0.58), 0.3), 'hitam': ((0.015, 0.016, 0.018), 0.45),
     'kayu': ((0.11, 0.06, 0.035), 0.6), 'batu': ((0.42, 0.4, 0.36), 0.9), 'tanah': ((0.06, 0.04, 0.03), 1.0),
-    'batang': ((0.12, 0.09, 0.07), 0.95), 'daun': ((1.0, 1.0, 1.0), 0.8),
+    'putih': ((0.74, 0.72, 0.67), 0.85), 'batang': ((0.12, 0.09, 0.07), 0.95), 'daun': ((1.0, 1.0, 1.0), 0.8),
 }
 # Gumpalan daun: (pusat, jari-jari, jumlah lembar, ukuran lembar). Gambar daunnya dari src/patterns.js.
 CROWN = [((1.7, 0.4, 5.1), (1.7, 1.6, 1.0), 72, 1.35), ((-1.6, 0.9, 5.3), (1.7, 1.6, 1.0), 72, 1.35),
          ((0.3, -1.7, 5.2), (1.6, 1.6, 1.0), 72, 1.35), ((-0.3, 1.6, 6.1), (1.6, 1.5, 0.9), 62, 1.3),
          ((0.1, 0.0, 6.6), (1.7, 1.7, 0.9), 72, 1.35)]
+BANYAN = [((3.6 * math.cos(k * 0.9), 3.6 * math.sin(k * 0.9), 6.4 + 0.5 * (k % 3)), (2.7, 2.7, 1.7), 88, 2.1) for k in range(7)]
+BANYAN += [((0.0, 0.0, 8.8), (3.6, 3.6, 1.7), 110, 2.2)]
 SHRUBS = [((-2.4 + 0.8 * k, 0.0, 0.55), (0.5, 0.36, 0.3), 24, 0.42) for k in range(7)]
 BECAK = {
     'daun': ((0.05, 0.36, 0.04), 0.35, 0.0, 1.0), 'oranye': ((0.62, 0.11, 0.015), 0.35, 0.0, 1.0),
@@ -169,7 +171,7 @@ def coloured(name):
         joined = join(objects, node)
         if looks:
             smooth(joined, 40 if name == 'becak' else 62)  # pipa perabot bersisi enam
-        leaves = {'pohon': CROWN, 'bak': SHRUBS}.get(node)
+        leaves = {'pohon': CROWN, 'beringin': BANYAN, 'bak': SHRUBS}.get(node)
         if leaves:  # setelah dihaluskan, supaya normal daun tidak ikut dihitung ulang
             foliage(leaves, materials['daun']).select_set(True)
             joined.select_set(True)

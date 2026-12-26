@@ -68,7 +68,7 @@ async function start() {
     fetchJson('data/massing.json'),
     fetchJson('data/street.json'),
   ]);
-  decor = createStreet({ props: props.scene, becak: becakModel.scene, shops: shops.scene, city: gltf.scene }, street);
+  decor = createStreet({ props: props.scene, becak: becakModel.scene, shops: shops.scene, city: gltf.scene, monuments: monuments.scene }, street);
   decor.setNight(night);
   scene.add(gltf.scene, shops.scene, monuments.scene, becakModel.scene, decor.group);
   for (const model of [gltf.scene, shops.scene, monuments.scene, becakModel.scene]) {

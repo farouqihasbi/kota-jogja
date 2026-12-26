@@ -41,3 +41,15 @@ export function toRing(geometry) {
   if (doubleArea === 0) return null;
   return doubleArea > 0 ? ring : ring.reverse();
 }
+
+// Jarak titik ke garis patah.
+export function lineDistance(path, x, y) {
+  let best = Infinity;
+  for (let i = 1; i < path.length; i += 1) {
+    const [ax, ay] = path[i - 1];
+    const [dx, dy] = [path[i][0] - ax, path[i][1] - ay];
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+    best = Math.min(best, Math.hypot(x - ax - t * dx, y - ay - t * dy));
+  }
+  return best;
+}

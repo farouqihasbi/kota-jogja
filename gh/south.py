@@ -261,7 +261,8 @@ def bni(rings, _):
         for u in (1.1, side.length - 1.1):  # sudut dipertebal
             side.box('putih', u - 1.1, u + 1.1, 0, 0.6, 0.8, 12.9)
         side.box('putih', 0, side.length, 0, 0.42, 4.5, 4.75)
-    m.roof(shrink(ring, 0.9), 12.5, 18.4, 9.5, over=0.5)
+    whole = [(-322, -2075.5), (-273.3, -2083.2), (-271.6, -2053.0), (-318.5, -2048)]  # tanpa sudut terpotong
+    m.roof(shrink(whole, 0.9), 12.5, 18.4, 9.5, over=0.5)
     north = m.side((-272.6, -2051.3), (-290.6, -2049.7))  # menara di sisi jalan Ahmad Dahlan
     tower = north.quad(9.6, 16.6, -6.4, 0.75)
     m.prism('putih', tower, 0, 17.2)
@@ -331,7 +332,8 @@ def bank_indonesia(rings, _):
 def kantor_pos(rings, _):
     m = Model()
     ring = rings[0]
-    m.prism('putih', ring, 0, 9.6)
+    m.prism('putih', ring, 0, 9.6, cap=False)
+    m.add('abu', planar([p + (9.6,) for p in ring]))
     facade(m, ring, [(0.9, 3.4, 1.3, False), (5.3, 8.1, 1.7, True)], 3.6)
     for a, b in zip(ring, ring[1:] + ring[:1]):
         side = m.side(a, b)

@@ -3,10 +3,13 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { blocked, buildGrid } from '../src/collision.js';
 import { cityRings, dropPoint } from '../src/world.js';
-import { RANGE, at, axisX, heading } from './corridor.mjs';
+import { CIVIC, RANGE, at, axisX, heading } from './corridor.mjs';
+import { lineDistance } from './geo.mjs';
+import { extras, fences, grounds, murals } from './south.mjs';
 
 const PERIOD = 20;
 const CLOCK = -1840; // Ngejaman
+const PLANTED = -1980; // di selatannya semua pohon tercatat di OSM
 // Dalam tiap 20 m: [jenis, jarak dari sumbu, letak]. 14-20 m dibiarkan kosong untuk becak naik turun trotoar.
 const PATTERN = [
   ['bak', 4.6, 3], ['bola', 4.4, 8], ['bola', 4.4, 9.5], ['bola', 4.4, 11], ['bola', 4.4, 12.5],
@@ -14,7 +17,7 @@ const PATTERN = [
   ['bangku', 10.6, 4], ['bangku', 10.6, 10], // hanya muat di trotoar timur yang lebar
 ];
 // Setengah ukuran [ke jalan, sepanjang jalan]; satu angka = jari-jari.
-const SIZE = { bak: [0.45, 3], bangku: [0.3, 0.8], papan: [0.1, 0.1], becak: [1.15, 0.5], bola: 0.28, lampu: 0.2, pohon: 0.3 };
+const SIZE = { bak: [0.45, 3], bangku: [0.3, 0.8], papan: [0.1, 0.1], becak: [1.15, 0.5], bola: 0.28, lampu: 0.2, pohon: 0.3, beringin: 1, pagar: [0.1, 1.5] };
 
 const round = (v) => Math.round(v * 100) / 100;
 
@@ -25,17 +28,6 @@ function outline(kind, [x, y, turn]) {
     : Array.from({ length: 8 }, (_, k) => [size * Math.cos((k * Math.PI) / 4), size * Math.sin((k * Math.PI) / 4)]);
   const [sin, cos] = [Math.sin(turn), Math.cos(turn)]; // maju = (sin, cos), kanan = (cos, -sin)
   return corners.map(([f, r]) => [round(x + f * sin + r * cos), round(y + f * cos - r * sin)]);
-}
-
-export function lineDistance(path, x, y) {
-  let best = Infinity;
-  for (let i = 1; i < path.length; i += 1) {
-    const [ax, ay] = path[i - 1];
-    const [dx, dy] = [path[i][0] - ax, path[i][1] - ay];
-    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
-    best = Math.min(best, Math.hypot(x - ax - t * dx, y - ay - t * dy));
-  }
-  return best;
 }
 
 // Pita sejajar sumbu antara jarak a dan b (bertanda) dari sumbu.
@@ -95,45 +87,68 @@ export function layout(massing, landmarks, icons) {
   const lanes = massing.roads.filter((r) => !r.main && r.path.some(([x, y]) => (
     y < RANGE.north + 10 && y > RANGE.south - 10 && Math.abs(x - axisX(y)) < 25)));
   const clock = at(-8, CLOCK);
-  const views = [-1751, -1607]; // muka Beringharjo dan gapura Ketandan tetap terlihat dari jalan
-  const props = { bak: [], bangku: [], becak: [], bola: [], lampu: [], papan: [], pohon: [] };
+  // Muka Beringharjo, gapura Ketandan, Gedung Agung, dan benteng tetap terlihat dari jalan.
+  const views = [[-1751, 1], [-1607, 1], [-1914, -1], [-1914, 1]];
+  const props = { bak: [], bangku: [], becak: [], beringin: [], bola: [], lampu: [], pagar: [], papan: [], pohon: [] };
+  const onRoad = (x, y, room) => massing.roads.some((r) => lineDistance(r.path, x, y) < r.width / 2 + room);
   const facing = (side, y) => round((heading(y) + side * (Math.PI / 2)) % (2 * Math.PI)); // menghadap jalan
 
   const rank = [];
   for (const k of [0, 1.6, 3.2]) rank.push(at(5.5, -1722 - k)); // becak mangkal di depan pasar
   props.becak = rank.map(([x, y]) => [round(x), y, facing(1, y)]);
 
+  // Pohon dan perabot yang letaknya sudah diketahui lebih dulu; pola trotoar mengisi sisanya.
+  const spread = { beringin: 6, bola: 1.2 };
+  function plant(kind, [x, y, turn]) {
+    const place = [x, y, turn];
+    const free = !blocked(grid, x, y, 0.9) && !onRoad(x, y, 0.45)
+      && drops.every(([px, py]) => Math.hypot(px - x, py - y) >= 6)
+      && Object.values(props).flat().every(([px, py]) => Math.hypot(px - x, py - y) >= (spread[kind] ?? 2.5));
+    if (free) props[kind].push(place);
+  }
+  for (const [kind, place] of extras(massing.square, massing.roads).slice(0, 2)) plant(kind, place);
+  for (const [x, y] of massing.trees) plant(y < -2180 && y > -2225 ? 'beringin' : 'pohon', [x, y, round((Math.abs(y) * 2.4) % 6.28)]);
+  props.pagar = fences(massing.square).filter(([x, y]) => !blocked(grid, x, y, 0.3) && !onRoad(x, y, 0.1));
+  for (const [kind, place] of extras(massing.square, massing.roads).slice(2)) plant(kind, place);
+  const known = [...props.pohon, ...props.beringin];
+  const wall = buildGrid(Object.entries(props).flatMap(([kind, list]) => (kind === 'becak' ? [] : list.map((place) => outline(kind, place)))));
+
   function put(kind, side, d, y) {
     const [x] = at(side * d, y);
     const place = [round(x), round(y), kind === 'pohon' ? round((Math.abs(y) * 2.4) % 6.28) : facing(side, y)];
     const ring = outline(kind, place);
     const clear = ring.every((p) => !blocked(grid, ...p, 1.2))
-      && lanes.every((lane) => ring.every((p) => lineDistance(lane.path, ...p) >= 5))
+      && lanes.every((lane) => ring.every((p) => lineDistance(lane.path, ...p) >= Math.max(5, lane.width / 2 + 1)))
+      && !onRoad(x, y, 0.3) && !blocked(wall, x, y, 1.2)
       && [...drops, ...rank, clock].every(([px, py]) => Math.hypot(px - x, py - y) >= 6);
-    const hides = ['pohon', 'lampu'].includes(kind) && side > 0 && views.some((v) => Math.abs(v - y) < 10);
-    if (clear && !hides) props[kind].push(place);
+    const front = views.find(([v, s]) => s === side && Math.abs(v - y) < 10);
+    const hides = front && (['pohon', 'lampu'].includes(kind) || front[0] < CIVIC);
+    const crowded = kind === 'pohon' && y < CIVIC && (y < PLANTED || known.some(([px, py]) => Math.hypot(px - x, py - y) < 9));
+    if (clear && !hides && !crowded) props[kind].push(place);
   }
 
   for (const side of [-1, 1]) {
     for (let start = RANGE.north; start - PERIOD >= RANGE.south; start -= PERIOD) {
-      for (const [kind, d, offset] of PATTERN) put(kind, side, d, start - offset);
+      for (const [kind, d, offset] of PATTERN) if (start > CIVIC || d < 10) put(kind, side, d, start - offset);
     }
   }
   put('papan', 1, 5.2, RANGE.north - 16);
   put('papan', -1, 5.2, CLOCK + 14);
+  put('papan', -1, 5.2, -2066); // Titik Nol
   for (let k = 0; k < 14; k += 1) { // lingkaran bola batu di Ngejaman, kecuali yang jatuh di jalan
     const a = (k * Math.PI) / 7;
     const [x, y] = [clock[0] + 4.4 * Math.cos(a), clock[1] + 4.4 * Math.sin(a)];
-    if (Math.abs(x - axisX(y)) > 4.2 && !blocked(grid, x, y, 1)) props.bola.push([round(x), round(y), 0]);
+    if (!onRoad(x, y, 0.7) && !blocked(grid, x, y, 1)) props.bola.push([round(x), round(y), 0]);
   }
 
   const solid = Object.entries(props).flatMap(([kind, list]) => list.map((place) => outline(kind, place)));
   return {
     props,
     solid,
-    walks: [strip(2.9, 24), strip(-2.9, -24)], // masuk ke bawah aspal: garis jalan OSM menyimpang sampai 0,3 m dari sumbu,
+    walks: [strip(2.9, 24), strip(-2.9, -24)], // masuk ke bawah aspal: garis jalan OSM menyimpang sampai 0,3 m dari sumbu
+    grounds: grounds(massing.square),
     guides: [strip(8.85, 9.15), strip(-9.65, -9.35)],
-    signs: [...massing.buildings.filter((b) => b.shop?.sign).map(shopSign), ...placeSigns(icons, props.papan)],
+    signs: [...massing.buildings.filter((b) => b.shop?.sign).map(shopSign), ...placeSigns(icons, props.papan), ...murals()],
   };
 }
 

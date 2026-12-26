@@ -42,32 +42,36 @@ export const leaves = () => draw(256, (ctx, random) => {
 });
 
 export const STONE = 4.8; // m per ulangan: 8 keping batu 60 cm
-export const stone = () => draw(1024, (ctx, random) => {
+export const stone = (hue = 205, light0 = 33) => draw(1024, (ctx, random) => {
   for (let i = 0; i < 8; i += 1) {
     for (let j = 0; j < 8; j += 1) {
-      const light = 33 + random() * 7;
-      ctx.fillStyle = `hsl(${205 + random() * 20} 4% ${light}%)`;
+      const light = light0 + random() * 7;
+      ctx.fillStyle = `hsl(${hue + random() * 20} 4% ${light}%)`;
       ctx.fillRect(i * 128, j * 128, 128, 128);
       for (let k = 0; k < 260; k += 1) {
-        ctx.fillStyle = `hsl(210 4% ${light - 6 + random() * 12}% / 0.5)`;
+        ctx.fillStyle = `hsl(${hue} 4% ${light - 6 + random() * 12}% / 0.5)`;
         ctx.fillRect(i * 128 + random() * 126, j * 128 + random() * 126, 2, 2);
       }
-      ctx.strokeStyle = 'hsl(210 5% 22%)';
+      ctx.strokeStyle = `hsl(${hue} 5% ${light0 - 11}%)`;
       ctx.lineWidth = 3;
       ctx.strokeRect(i * 128, j * 128, 128, 128);
     }
   }
 });
 
-export const ASPHALT = 6; // m per ulangan
-export const asphalt = () => draw(512, (ctx, random) => {
-  ctx.fillStyle = 'hsl(220 3% 60%)';
+const speckle = (tone, low, high, tall = 1.6) => draw(512, (ctx, random) => {
+  ctx.fillStyle = `hsl(${tone} ${(low + high) / 2 - 1}%)`;
   ctx.fillRect(0, 0, 512, 512);
   for (let k = 0; k < 26000; k += 1) {
-    ctx.fillStyle = `hsl(220 3% ${45 + random() * 32}% / 0.6)`;
-    ctx.fillRect(random() * 512, random() * 512, 1.6, 1.6);
+    ctx.fillStyle = `hsl(${tone} ${low + random() * (high - low)}% / 0.6)`;
+    ctx.fillRect(random() * 512, random() * 512, 1.6, tall);
   }
 });
+
+export const ASPHALT = 6; // m per ulangan
+export const asphalt = () => speckle('220 3%', 45, 77);
+export const sand = () => speckle('38 26%', 52, 74);
+export const grass = () => speckle('88 38%', 16, 38, 6);
 
 // Cahaya lampu yang jatuh di tanah.
 export const pool = () => draw(128, (ctx) => {
@@ -98,11 +102,11 @@ export function signAtlas(signs) {
   const texture = draw(SIGNS, (ctx) => {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    signs.forEach(({ text, colour }, i) => {
+    signs.forEach(({ text, colour, ink = '#f3e7c8' }, i) => {
       const { x, y, w, h } = cells[i];
       ctx.fillStyle = colour;
       ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
-      ctx.fillStyle = '#f3e7c8';
+      ctx.fillStyle = ink;
       const words = text.split(' ');
       const half = Math.ceil(words.length / 2);
       const lines = w < h * 4 && words.length > 1 && !/[←→]/.test(text) ? [words.slice(0, half).join(' '), words.slice(half).join(' ')] : [text];
