@@ -25,7 +25,10 @@ const random = () => {
   return seed / 2147483647;
 };
 
-test('street.json sama dengan hasil skrip', () => assert.deepEqual(JSON.parse(JSON.stringify(layout(massing, landmarks, icons))), street));
+// Dibandingkan sebagai teks: selisih deepEqual untuk berkas sebesar ini menghabiskan memori.
+test('street.json sama dengan hasil skrip', () => {
+  assert.ok(JSON.stringify(layout(massing, landmarks, icons)) === JSON.stringify(street), 'street.json usang; jalankan node tools/street.mjs');
+});
 
 test('jumlah perabot masuk akal', () => {
   const count = (kind) => street.props[kind].length;
@@ -215,7 +218,8 @@ test('becak yang masuk lapangan atau pagar beringin selalu bisa keluar', () => {
   for (const [x, y] of street.props.beringin.slice(0, 2)) leaves([x + 3.5, y + 3.5], (px, py) => Math.hypot(px - x, py - y) > 13, 0.25, 0.95);
   for (let k = 0; k < 10; k += 1) {
     const start = [-385 + random() * 185, -2435 + random() * 200];
-    if (!blocked(grid, ...start, 1.4)) leaves(start, (px, py) => Math.hypot(px + 278, py + 2205) < 3, 1, 1.4);
+    const fenced = street.props.beringin.slice(0, 2).some(([x, y]) => Math.hypot(start[0] - x, start[1] - y) < 12); // sudah diuji di atas
+    if (!fenced && !blocked(grid, ...start, 1.4)) leaves(start, (px, py) => Math.hypot(px + 278, py + 2205) < 3, 1, 1.4);
   }
 });
 

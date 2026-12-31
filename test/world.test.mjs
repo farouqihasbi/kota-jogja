@@ -44,3 +44,10 @@ test('pagar taman Tugu menahan becak, dan becak yang menempel di pagar bisa lepa
     }
   }
 });
+
+test('ikon utara padat, dan sumbu dari Tugu sampai Ketandan bebas untuk becak', () => {
+  const grid = buildGrid(cityRings(read('public/data/massing.json'), read('src/landmarks.json'), read('src/icons.json')));
+  const solid = { gudang: [54, -27], 'golong gilig': [22, -43.5], 'gedung Tugu': [-22, 34], 'pos jaga': [-117.5, -741], 'Malioboro No. 1': [-124, -787], 'Plaza Malioboro': [-110, -1144], halte: [-20, -203] };
+  for (const [name, [x, y]] of Object.entries(solid)) assert.ok(blocked(grid, x, y), name);
+  for (let y = -16; y >= -1400; y -= 0.5) assert.equal(blocked(grid, ...at(0, y), 0.9), false, `sumbu terhalang di y ${y}`);
+});

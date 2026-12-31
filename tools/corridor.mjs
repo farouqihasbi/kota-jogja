@@ -12,8 +12,8 @@ const AXIS = [
   [-265.9, -2121.3], [-270.4, -2156.5], [-276.8, -2206],
 ];
 
-// Potongan yang sudah dirinci; diperluas di tahap berikutnya.
-export const RANGE = { north: -1400, south: -2200 };
+// Potongan yang dirinci: dari simpang Tugu sampai ujung Pangurakan.
+export const RANGE = { north: -24, south: -2200 };
 export const CIVIC = -1840; // di selatan Ngejaman gedung lembaga, bukan toko
 
 function segment(y) {

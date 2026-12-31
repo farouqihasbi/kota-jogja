@@ -66,6 +66,23 @@
 - [ ] **Step 3:** kerjakan; `npm run data`; bandingkan nomor dan toko selatan dengan data lama lewat skrip
 - [ ] **Step 4: Commit** `feat: data ruas utara`
 
+**Keadaan 31 Desember 2026.** Kode dan tes Task 2 selesai, tetapi `massing.json` belum dibuat ulang: Overpass tidak terjangkau dari cloud. Yang tersisa, di komputer dengan GPU dan Rhino:
+
+1. Ukur fps **sebelum** `street.json` dibuat ulang; `RANGE` baru langsung menambah perabot utara.
+2. Unduh data (rel belum ada di data lama), jalankan `prepare.mjs`, bandingkan ruas selatan dengan `massing.json` lama.
+3. Jalankan `street.mjs`, ekspor ulang `city.glb` dan `shops.glb`, lalu Task 3.
+
+Sampai saat itu tes berikut merah: `landmarks.glb` (ikon baru), `street.json` usang, celah becak, dan setelah data baru juga `city.glb`, `shops.glb`, jumlah perabot, dan tanah kosong.
+
+Untuk diputuskan atau dibereskan:
+
+- Jalan di atas rel (y -728..-799) hanya 4 m karena way 1038206486 tidak ada di `MAIN`; di utara dan selatannya 7 m.
+- Sisi barat y -1148..-1210 tidak punya trotoar selebar becak: bangunan OSM hampir menempel di aspal. Tes celah perlu pengecualian di situ.
+- Papan arah di y -40 terhalang dan perlu tempat lain.
+- Letak dinding `golong-gilig` (18..26, -44..-43) perkiraan; cocokkan dengan foto 5 saat dimodelkan.
+- `perlintasan` baru memuat pos jaga. Tiang palang ditambahkan ke `solidRings` bersama modelnya.
+- Pagar taman Tugu sudah padat sejak sekarang, tetapi baru terlihat setelah Task 3.
+
 ### Task 3: Ikon utara di Rhino
 
 **Files:** Create `gh/north.py`. Modify `gh/landmarks.py` (tugu dan stasiun pindah ke `north.py`), `gh/icons.py` bila perlu, `blender/export.py` (warna `kuning`). Test: `test/glb.test.mjs`.

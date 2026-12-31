@@ -28,9 +28,14 @@ test('tinggi dan lantai dari OSM dipakai', () => {
 });
 
 test('di luar potongan, jauh, atau disembunyikan: bukan toko', () => {
-  assert.equal(shopOf(building(14, -1300), {}), null);
+  assert.equal(shopOf(building(14, -15), {}), null);
   assert.equal(shopOf(building(40), {}), null);
   assert.equal(shopOf({ ...building(), hidden: true }, {}), null);
+});
+
+test('Margo Utomo dan Malioboro utara bertoko, perlintasan tidak', () => {
+  for (const y of [-300, -1300]) assert.equal(shopOf(building(14, y), {}).floors, 2);
+  for (const y of [-735, -765, -795]) assert.equal(shopOf(building(14, y), {}), null);
 });
 
 test('di selatan Ngejaman: gedung beratap limas tanpa papan nama karangan', () => {
@@ -40,13 +45,13 @@ test('di selatan Ngejaman: gedung beratap limas tanpa papan nama karangan', () =
   assert.equal(shopOf(building(14, -2210), {}), null);
 });
 
-test('data asli: 70-95 toko, tetangga tidak bernama sama, hasil tetap', { skip: !existsSync('data/osm.json') }, () => {
+test('data asli: 250-290 toko, tetangga tidak bernama sama, hasil tetap', { skip: !existsSync('data/osm.json') }, () => {
   const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
   const run = () => assemble(read('data/osm.json').elements, [...read('src/landmarks.json'), ...read('src/icons.json')]);
   const first = run();
   const { buildings } = first;
   const shops = buildings.filter((b) => b.shop);
-  assert.ok(shops.length >= 70 && shops.length <= 95, `${shops.length} toko`);
+  assert.ok(shops.length >= 250 && shops.length <= 290, `${shops.length} toko`);
   for (const b of shops) {
     assert.equal(b.height, b.shop.height);
     assert.ok(b.shop.edges.length > 0);
