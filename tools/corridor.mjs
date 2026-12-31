@@ -1,5 +1,5 @@
 // Sumbu Margo Utomo-Malioboro-Margo Mulyo-Pangurakan dari garis tengah jalan OSM (meter peta).
-export const MAIN = [199392395, 357658484, 141322063, 1344741176, 1464267310, 141322062, 895690598];
+export const MAIN = [199392395, 1038206486, 357658484, 141322063, 1344741176, 1464267310, 141322062, 895690598];
 export const SLOW = [590301378, 1463961970]; // jalur lambat di barat Margo Utomo
 export const CROSSING = { north: -728, south: -799 }; // perlintasan kereta
 const AXIS = [

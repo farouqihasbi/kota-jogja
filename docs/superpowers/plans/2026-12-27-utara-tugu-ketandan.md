@@ -72,13 +72,14 @@
 2. Unduh data (rel belum ada di data lama), jalankan `prepare.mjs`, bandingkan ruas selatan dengan `massing.json` lama.
 3. Jalankan `street.mjs`, ekspor ulang `city.glb` dan `shops.glb`, lalu Task 3.
 
-Sampai saat itu tes berikut merah: `landmarks.glb` (ikon baru), `street.json` usang, celah becak, dan setelah data baru juga `city.glb`, `shops.glb`, jumlah perabot, dan tanah kosong.
+Sampai saat itu tes berikut merah: `landmarks.glb` (ikon baru) dan `street.json` usang, dan setelah data baru juga `city.glb`, `shops.glb`, dan tanah kosong di perlintasan.
 
 Untuk diputuskan atau dibereskan:
 
-- Jalan di atas rel (y -728..-799) hanya 4 m karena way 1038206486 tidak ada di `MAIN`; di utara dan selatannya 7 m.
-- Sisi barat y -1148..-1210 tidak punya trotoar selebar becak: bangunan OSM hampir menempel di aspal. Tes celah perlu pengecualian di situ.
-- Papan arah di y -40 terhalang dan perlu tempat lain.
+- **Di timur Margo Utomo juga ada jalur lambat** (OSM: servis 4 m dari 3,-32 sampai -78,-680, sumbunya 6,9 m di timur jalan utama), padahal Task 4 memakai pola biasa di sana. Akibatnya tidak ada perabot sama sekali di sisi itu. Pola timur juga harus digeser ke luar jalurnya. Muka bangunan (persentil 10/50/90): timur 9,4/14,8/30 m, barat 14,8/18,2/29,4 m dari sumbu; sumbu jalur barat di 8,2 m.
+- Papan arah di ujung utara belum ada; letakkan bersama pola yang digeser itu, lalu naikkan jumlah papan di tes.
+- Way 1038206486 kini 7 m, tetapi potongan y -780..-799 (way lain, nomornya belum diketahui) masih 4 m. Tambahkan ke `MAIN` setelah datanya ada.
+- Sisi barat y -1148..-1210 tidak punya trotoar selebar becak: bangunan OSM hampir menempel di aspal. Tes celah sudah tidak menghitung bagian itu.
 - Letak dinding `golong-gilig` (18..26, -44..-43) perkiraan; cocokkan dengan foto 5 saat dimodelkan.
 - `perlintasan` baru memuat pos jaga. Tiang palang ditambahkan ke `solidRings` bersama modelnya.
 - Pagar taman Tugu sudah padat sejak sekarang, tetapi baru terlihat setelah Task 3.

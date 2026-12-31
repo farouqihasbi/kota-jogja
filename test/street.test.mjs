@@ -30,6 +30,15 @@ test('street.json sama dengan hasil skrip', () => {
   assert.ok(JSON.stringify(layout(massing, landmarks, icons)) === JSON.stringify(street), 'street.json usang; jalankan node tools/street.mjs');
 });
 
+test('pola perabot ruas selatan tidak bergeser saat RANGE diperpanjang', () => {
+  for (const kind of ['bak', 'bola']) {
+    const offsets = { bak: [3], bola: [8, 9.5, 11, 12.5] }[kind];
+    const row = street.props[kind].filter(([x, y]) => y < -1400 && y > -1720 && Math.abs(x - axisX(y)) < 5);
+    assert.ok(row.length > 20);
+    for (const [, y] of row) assert.ok(offsets.some((o) => Math.abs(((-1400 - y) % 20) - o) < 0.02), `${kind} di y ${y}`);
+  }
+});
+
 test('jumlah perabot masuk akal', () => {
   const count = (kind) => street.props[kind].length;
   assert.ok(count('pohon') >= 110 && count('pohon') <= 170, `${count('pohon')} pohon`);
@@ -51,16 +60,20 @@ test('perabot tidak di dalam bangunan, tidak di jalan, dan tidak di titik turun'
   }
 });
 
-test('celah becak minimal 2,4 m, paling jauh tiap 20 m', () => {
+test('celah becak minimal 2,4 m, paling jauh tiap 20 m trotoar', () => {
+  const free = (where, side, y) => {
+    for (let d = 3; d <= 6.8; d += 0.2) if (blocked(where, ...at(side * d, y), BECAK_RADIUS)) return false;
+    return true;
+  };
   for (const side of [-1, 1]) {
-    let since = RANGE.north;
+    let shut = 0; // m trotoar sejak celah terakhir; yang disempitkan bangunan (barat y -1148..-1210) tidak dihitung
     let run = 0;
     for (let y = RANGE.north; y >= RANGE.south; y -= 0.1) {
-      let open = true;
-      for (let d = 3; d <= 6.8 && open; d += 0.2) open = !blocked(grid, ...at(side * d, y), BECAK_RADIUS);
+      const open = free(grid, side, y);
       run = open ? run + 0.1 : 0;
-      if (run >= 2.4 - 2 * BECAK_RADIUS) since = y;
-      assert.ok(since - y <= 20, `sisi ${side}: tanpa celah di y ${since.toFixed(0)}..${y.toFixed(0)}`);
+      if (run >= 2.4 - 2 * BECAK_RADIUS) shut = 0;
+      else if (open || free(bare, side, y)) shut += 0.1;
+      assert.ok(shut <= 20, `sisi ${side}: ${shut.toFixed(0)} m tanpa celah di utara y ${y.toFixed(0)}`);
     }
   }
 });

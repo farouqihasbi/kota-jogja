@@ -8,6 +8,8 @@ import { lineDistance } from './geo.mjs';
 import { extras, fences, grounds, murals } from './south.mjs';
 
 const PERIOD = 20;
+const FIRST = -1400; // awal ruas yang dirinci lebih dulu; pola dihitung dari sini supaya perabotnya tidak bergeser
+const from = (offset, step) => FIRST + offset + step * Math.floor((RANGE.north - FIRST - offset) / step); // paling utara di dalam RANGE
 const CLOCK = -1840; // Ngejaman
 const PLANTED = -1980; // di selatannya semua pohon tercatat di OSM
 // Dalam tiap 20 m: [jenis, jarak dari sumbu, letak]. 14-20 m dibiarkan kosong untuk becak naik turun trotoar.
@@ -33,7 +35,7 @@ function outline(kind, [x, y, turn]) {
 // Pita sejajar sumbu antara jarak a dan b (bertanda) dari sumbu.
 function strip(a, b) {
   const ys = [];
-  for (let y = RANGE.north + 6; y >= RANGE.south - 6; y -= 10) ys.push(y);
+  for (let y = from(6, 10); y >= RANGE.south - 6; y -= 10) ys.push(y);
   const edge = (d) => ys.map((y) => at(d, y).map(round));
   return [...edge(a), ...edge(b).reverse()];
 }
@@ -128,11 +130,11 @@ export function layout(massing, landmarks, icons) {
   }
 
   for (const side of [-1, 1]) {
-    for (let start = RANGE.north; start - PERIOD >= RANGE.south; start -= PERIOD) {
+    for (let start = from(0, PERIOD); start - PERIOD >= RANGE.south; start -= PERIOD) {
       for (const [kind, d, offset] of PATTERN) if (start > CIVIC || d < 10) put(kind, side, d, start - offset);
     }
   }
-  put('papan', 1, 5.2, RANGE.north - 16);
+  put('papan', 1, 5.2, FIRST - 16);
   put('papan', -1, 5.2, CLOCK + 14);
   put('papan', -1, 5.2, -2066); // Titik Nol
   for (let k = 0; k < 14; k += 1) { // lingkaran bola batu di Ngejaman, kecuali yang jatuh di jalan

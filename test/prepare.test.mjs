@@ -77,8 +77,8 @@ test('assemble: bangunan bawah tanah tidak berdiri di atas jalan', () => {
 
 test('assemble: jalan utama dan jalur lambat Margo Utomo', () => {
   const way = (id, highway) => ({ type: 'way', id, tags: { highway }, geometry: [geo(-40, -330), geo(-50, -400)] });
-  const { roads } = assemble([way(199392395, 'secondary'), way(590301378, 'service'), way(1463961970, 'service')], []);
-  assert.deepEqual(roads.map((r) => [r.width, r.main]), [[7, true], [5, true], [5, true]]);
+  const { roads } = assemble([way(199392395, 'secondary'), way(1038206486, 'service'), way(590301378, 'service'), way(1463961970, 'service')], []);
+  assert.deepEqual(roads.map((r) => [r.width, r.main]), [[7, true], [7, true], [5, true], [5, true]]);
 });
 
 test('assemble: rel dipotong di sekitar perlintasan dan tidak menjadi jalan', () => {

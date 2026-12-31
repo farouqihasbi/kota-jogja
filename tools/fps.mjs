@@ -9,6 +9,10 @@ const URL = 'http://localhost:5173/';
 const PORT = 9333;
 // Mata [x, y, tinggi] dan sasaran [x, y, tinggi].
 const VIEWS = {
+  'simpang tugu': [[...at(0, -45), 1.85], [0, 0, 6]],
+  'margo utomo': [[...at(0, -300), 1.85], [...at(0, -400), 2.5]],
+  'perlintasan': [[...at(0, -700), 1.85], [...at(0, -800), 2.5]],
+  'malioboro tengah': [[...at(0, -1080), 1.85], [...at(0, -1200), 2.5]],
   'sadel utara': [[...at(0, -1410), 1.85], [...at(0, -1500), 2.5]],
   'sadel tengah': [[...at(0, -1640), 1.85], [...at(0, -1760), 2.5]],
   'trotoar': [[...at(9, -1545), 1.7], [...at(8, -1640), 2]],
