@@ -6,7 +6,7 @@ import { BECAK_RADIUS, stepOff } from '../src/becak.js';
 import { blocked, buildGrid } from '../src/collision.js';
 import { cityRings, dropPoint } from '../src/world.js';
 import { RANGE, at, axisX } from '../tools/corridor.mjs';
-import { shelves } from '../src/patterns.js';
+import { SIGNS, shelves } from '../src/patterns.js';
 import { REACH, STRETCH, gap, plant, reveal, split } from '../src/street.js';
 import { lineDistance } from '../tools/geo.mjs';
 import { layout } from '../tools/street.mjs';
@@ -167,12 +167,23 @@ test('perabot jauh disembunyikan dan muncul saat didekati', () => {
   assert.equal(gap([[0, -10], [30, -20]], { x: 34, z: 23 }), 5);
 });
 
-test('semua papan nama muat di satu gambar tanpa tumpang tindih', () => {
-  const cells = shelves(street.signs, 2048, 72);
-  assert.equal(cells.length, street.signs.length);
-  cells.forEach((a, i) => {
-    assert.ok(a.x >= 0 && a.y >= 0 && a.x + a.w <= 2048 && a.y + a.h <= 2048);
-    for (const b of cells.slice(i + 1)) {
+test('semua papan nama muat di satu gambar; yang sama berbagi tempat, yang lain tidak tumpang tindih', () => {
+  // Seluruh koridor punya sekitar tiga kali toko ruas selatan, dengan 16 nama yang sama dan lebar yang beragam.
+  const more = [0.3, 0.9].flatMap((shift) => street.signs.map((s) => (s.shop === undefined ? s : { ...s, width: Math.min(7, s.width + shift) })));
+  const signs = [...street.signs, ...more];
+  const cells = shelves(signs, SIGNS, 72);
+  assert.equal(cells.length, signs.length);
+  signs.forEach((sign, i) => {
+    const { w, h } = cells[i];
+    assert.ok(Math.abs(w / h / (sign.width / sign.height) - 1) < 0.2, `${sign.text} melar`);
+    signs.forEach((other, j) => {
+      if (cells[i] === cells[j]) assert.deepEqual([sign.text, sign.colour, sign.ink], [other.text, other.colour, other.ink]);
+    });
+  });
+  const unique = [...new Set(cells)];
+  unique.forEach((a, i) => {
+    assert.ok(a.x >= 0 && a.y >= 0 && a.x + a.w <= SIGNS && a.y + a.h <= SIGNS);
+    for (const b of unique.slice(i + 1)) {
       assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y);
     }
   });

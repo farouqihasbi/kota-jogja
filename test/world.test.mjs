@@ -2,8 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { blocked, buildGrid } from '../src/collision.js';
-import { cityRings } from '../src/world.js';
+import { cityRings, dropPoint } from '../src/world.js';
+import { BECAK_RADIUS } from '../src/becak.js';
 import { at } from '../tools/corridor.mjs';
+import { findRoute, ride } from './driver.mjs';
 
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
 
@@ -22,4 +24,23 @@ test('ikon selatan padat, tetapi gapura, gerbang benteng, dan gapura masjid bisa
   for (const [name, [x, y]] of Object.entries(solid)) assert.ok(blocked(grid, x, y), name);
   const open = { 'gapura timur 1': [-258.2, -2133.2], 'gapura barat 1': [-275.8, -2131.5], 'gapura barat 2': [-281.5, -2170], 'gapura timur 2': [-262.3, -2171.7], benteng: [-149, -1917.5], masjid: [-447.6, -2331.3] };
   for (const [name, [x, y]] of Object.entries(open)) assert.equal(blocked(grid, x, y, 0.9), false, name);
+});
+
+test('pagar taman Tugu menahan becak, dan becak yang menempel di pagar bisa lepas', () => {
+  const landmarks = read('src/landmarks.json');
+  const grid = buildGrid(cityRings(read('public/data/massing.json'), landmarks, read('src/icons.json')));
+  assert.equal(blocked(grid, ...dropPoint(landmarks.find((l) => l.key === 'tugu')), 2), false, 'titik turun terlalu dekat pagar');
+  const away = (x, y) => Math.hypot(x, y) > 11;
+  for (let k = 0; k < 16; k += 1) {
+    const a = (k * Math.PI) / 8;
+    const along = (r) => [r * Math.cos(a), r * Math.sin(a)];
+    assert.ok(blocked(grid, ...along(6.5)), `pagar bolong di sudut ${k}`);
+    const [x, y] = along(7.05 + BECAK_RADIUS);
+    const route = findRoute(grid, [x, y], away, 0.5, 1.05, 40);
+    assert.ok(route, `tanpa jalur dari sudut ${k}`);
+    for (const turn of [0, 1.6, 3.1, 4.7]) {
+      const seconds = ride(grid, { x, y, heading: turn }, route, (s) => away(s.x, s.y), 40, 1.5);
+      assert.ok(seconds < 40, `tersangkut di sudut ${k} arah ${turn}`);
+    }
+  }
 });

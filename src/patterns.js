@@ -83,15 +83,21 @@ export const pool = () => draw(128, (ctx) => {
   ctx.fillRect(0, 0, 128, 128);
 });
 
-// Menyusun papan nama berbaris di satu gambar; tinggi tiap papan sama, lebarnya mengikuti ukuran aslinya.
+// Menyusun papan nama berbaris di satu gambar, setinggi sama. Papan bertulisan dan berwarna sama berbagi tempat;
+// lebarnya dibulatkan ke kelipatan 1,25, jadi hurufnya melar paling banyak 12%.
 export function shelves(signs, size, height) {
   const gap = 4; // supaya warna tetangga tidak merembes saat gambar diperkecil
+  const drawn = new Map();
   let [x, y] = [0, 0];
   return signs.map((sign) => {
-    const w = Math.round((sign.width / sign.height) * height);
+    const step = Math.round(Math.log(sign.width / sign.height) / Math.log(1.25));
+    const key = JSON.stringify([sign.text, sign.colour, sign.ink, step]);
+    if (drawn.has(key)) return drawn.get(key);
+    const w = Math.round(1.25 ** step * height);
     if (x + w > size) [x, y] = [0, y + height + gap];
     const cell = { x, y, w, h: height };
     x += w + gap;
+    drawn.set(key, cell);
     return cell;
   });
 }
@@ -103,6 +109,7 @@ export function signAtlas(signs) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     signs.forEach(({ text, colour, ink = '#f3e7c8' }, i) => {
+      if (cells.indexOf(cells[i]) < i) return; // sudah digambar
       const { x, y, w, h } = cells[i];
       ctx.fillStyle = colour;
       ctx.fillRect(x - 2, y - 2, w + 4, h + 4);

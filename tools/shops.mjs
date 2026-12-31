@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { CIVIC, RANGE, axisX, heading } from './corridor.mjs';
+import { CIVIC, CROSSING, RANGE, axisX, heading } from './corridor.mjs';
 
 const { signs, fromPhotos } = JSON.parse(readFileSync(new URL('./shops.json', import.meta.url), 'utf8'));
 // Di foto, dinding putih dan krem mendominasi.
@@ -25,7 +25,7 @@ export function frontEdges(ring) {
 
 export function shopOf({ id, way, ring, hidden }, tags) {
   const y = middleY(ring);
-  if (hidden || y > RANGE.north || y < RANGE.south) return null;
+  if (hidden || y > RANGE.north || y < RANGE.south || (y < CROSSING.north && y > CROSSING.south)) return null;
   if (Math.min(...ring.map((p) => Math.abs(p[0] - axisX(p[1])))) >= REACH) return null;
   const edges = frontEdges(ring);
   if (!edges.length) return null;
